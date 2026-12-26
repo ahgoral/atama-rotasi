@@ -2,6 +2,7 @@
   "name": "atama-rotasi",
   "version": "0.1.0",
   "private": true,
+  "description": "Türkiye'deki kamu personeli atama, tercih ve kura süreçleri için bilgi platformu.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
