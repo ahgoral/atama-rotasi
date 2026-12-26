@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,7 +10,6 @@ export const metadata: Metadata = {
   description:
     "Kamu atamaları, Sağlık Bakanlığı kuraları, DHY ve tercih süreçleri için rehberler, araçlar ve güncel bilgiler.",
   applicationName: "Atama Rotası",
-  metadataBase: new URL("https://atama-rotasi.pages.dev"),
   openGraph: {
     title: "Atama Rotası",
     description: "Atama ve tercih süreçlerinde yol arkadaşınız.",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode;
+  children: ReactNode;
 }>) {
   return (
     <html lang="tr">
