@@ -1,32 +1,180 @@
-import Link from "next/link";
-import type { Metadata } from "next";
+"use client";
 
-export const metadata: Metadata = {
-  title: "DHY Tercih Rehberi",
-  description: "Devlet hizmeti yükümlülüğü tercih süreci ve münhal kadro rehberi.",
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+
+type Position = {
+  id: string;
+  position_title: string;
+  province: string | null;
+  branch: string | null;
+  unit_name: string | null;
+  quota: number;
+  requirements: string | null;
+  details: Record<string, string | number | boolean | null> | null;
 };
 
+const PAGE_SIZE = 50;
+
 export default function DhyTercihPage() {
+  const [positions, setPositions] = useState<Position[]>([]);
+  const [periodTitle, setPeriodTitle] = useState("DHY kadroları");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [province, setProvince] = useState("");
+  const [branch, setBranch] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadPositions() {
+      try {
+        const supabase = await getSupabaseBrowserClient();
+        const { data: period, error: periodError } = await supabase
+          .from("appointment_periods")
+          .select("id, title")
+          .eq("slug", "132-donem-dhy-2026")
+          .maybeSingle();
+
+        if (periodError) throw periodError;
+        if (!period) throw new Error("132. Dönem DHY kaydı bulunamadı.");
+
+        const { data, error: positionsError } = await supabase
+          .from("positions")
+          .select("id, position_title, province, branch, unit_name, quota, requirements, details")
+          .eq("period_id", period.id)
+          .order("province", { ascending: true })
+          .order("branch", { ascending: true })
+          .limit(5000);
+
+        if (positionsError) throw positionsError;
+        if (active) {
+          setPeriodTitle(period.title);
+          setPositions((data ?? []) as Position[]);
+        }
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Kadro verileri alınamadı.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadPositions();
+    return () => { active = false; };
+  }, []);
+
+  const provinces = useMemo(
+    () => [...new Set(positions.map((p) => p.province).filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, "tr")),
+    [positions]
+  );
+  const branches = useMemo(
+    () => [...new Set(positions.map((p) => p.branch).filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, "tr")),
+    [positions]
+  );
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase("tr-TR");
+    return positions.filter((p) => {
+      if (province && p.province !== province) return false;
+      if (branch && p.branch !== branch) return false;
+      if (!term) return true;
+      return [p.position_title, p.province, p.branch, p.unit_name, p.requirements]
+        .some((value) => value?.toLocaleLowerCase("tr-TR").includes(term));
+    });
+  }, [positions, province, branch, search]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  function updateFilter(setter: (value: string) => void, value: string) {
+    setter(value);
+    setPage(1);
+  }
+
   return (
-    <main className="container" style={{ paddingTop: 48, paddingBottom: 80 }}>
+    <main className="container" style={{ paddingTop: 40, paddingBottom: 80 }}>
       <Link href="/" className="text-link">← Ana sayfa</Link>
-      <div style={{ maxWidth: 760, marginTop: 28 }}>
-        <span className="eyebrow"><span className="eyebrow-dot" /> Tercih rehberi</span>
-        <h1 style={{ fontFamily: "Manrope, sans-serif", fontSize: "clamp(32px, 5vw, 48px)", letterSpacing: "-1.5px", lineHeight: 1.15 }}>DHY Tercih Rehberi</h1>
-        <p style={{ color: "var(--muted)", lineHeight: 1.8 }}>Devlet hizmeti yükümlülüğü kapsamında yayımlanan münhal kadroları incelemek, branş ve konuma göre filtrelemek ve tercih sürecini planlamak için hazırlanıyor.</p>
-        <div className="panel" style={{ padding: 24, marginTop: 28 }}>
-          <span className="status">Hazırlanıyor</span>
-          <h2 style={{ fontFamily: "Manrope, sans-serif", fontSize: 20 }}>Planlanan araçlar</h2>
-          <ul style={{ color: "var(--muted)", lineHeight: 2, paddingLeft: 20 }}>
-            <li>Resmî münhal kadro listesini görüntüleme</li>
-            <li>Branş, il, ilçe ve kurum bazında filtreleme</li>
-            <li>Kadro detaylarını karşılaştırma</li>
-            <li>Kişisel tercih listesi oluşturma</li>
-            <li>Tercih sırasını düzenleme ve kaydetme</li>
-          </ul>
-          <p style={{ color: "var(--muted)", fontSize: 13 }}>Tercih robotu, resmî ilan verileri temin edilip doğrulandıktan sonra kullanıma açılacaktır.</p>
-        </div>
+      <div style={{ marginTop: 24 }}>
+        <span className="eyebrow"><span className="eyebrow-dot" /> Sağlık Bakanlığı · Tercih robotu</span>
+        <h1 style={{ fontFamily: "Manrope, sans-serif", fontSize: "clamp(30px, 5vw, 44px)", letterSpacing: "-1.3px", lineHeight: 1.15, marginBottom: 8 }}>{periodTitle}</h1>
+        <p style={{ color: "var(--muted)", lineHeight: 1.7, marginTop: 0 }}>Münhal kadroları il, branş ve birim bilgilerine göre inceleyin.</p>
       </div>
+
+      {loading && <div className="panel" style={{ padding: 24, marginTop: 24 }}>Kadro verileri yükleniyor…</div>}
+      {error && <div className="panel" style={{ padding: 24, marginTop: 24, color: "#b42318" }}>{error}</div>}
+
+      {!loading && !error && (
+        <>
+          <div className="panel" style={{ padding: 20, marginTop: 24 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end" }}>
+              <label style={{ flex: "2 1 240px", display: "grid", gap: 6, fontSize: 13, fontWeight: 600 }}>
+                Kadro veya birim ara
+                <input value={search} onChange={(e) => updateFilter(setSearch, e.target.value)} placeholder="Unvan, hastane, birim..." style={{ padding: 11, border: "1px solid var(--border, #dce4dd)", borderRadius: 8, minWidth: 0 }} />
+              </label>
+              <label style={{ flex: "1 1 170px", display: "grid", gap: 6, fontSize: 13, fontWeight: 600 }}>
+                İl
+                <select value={province} onChange={(e) => updateFilter(setProvince, e.target.value)} style={{ padding: 11, border: "1px solid var(--border, #dce4dd)", borderRadius: 8, background: "white" }}>
+                  <option value="">Tüm iller</option>
+                  {provinces.map((item) => <option key={item} value={item}>{item}</option>)}
+                </select>
+              </label>
+              <label style={{ flex: "1 1 190px", display: "grid", gap: 6, fontSize: 13, fontWeight: 600 }}>
+                Branş
+                <select value={branch} onChange={(e) => updateFilter(setBranch, e.target.value)} style={{ padding: 11, border: "1px solid var(--border, #dce4dd)", borderRadius: 8, background: "white" }}>
+                  <option value="">Tüm branşlar</option>
+                  {branches.map((item) => <option key={item} value={item}>{item}</option>)}
+                </select>
+              </label>
+              <button type="button" onClick={() => { setSearch(""); setProvince(""); setBranch(""); setPage(1); }} style={{ padding: "11px 15px", border: "1px solid var(--border, #dce4dd)", borderRadius: 8, background: "white", cursor: "pointer" }}>Temizle</button>
+            </div>
+            <div style={{ marginTop: 16, fontSize: 14, color: "var(--muted)" }}>
+              <strong style={{ color: "var(--foreground, #17231c)" }}>{filtered.length.toLocaleString("tr-TR")}</strong> kadro bulundu · Toplam {positions.length.toLocaleString("tr-TR")} kayıt
+            </div>
+          </div>
+
+          <div className="panel" style={{ marginTop: 18, overflow: "hidden" }}>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 720, fontSize: 14 }}>
+                <thead>
+                  <tr style={{ background: "#f5f8f5", textAlign: "left" }}>
+                    {["İl", "Branş", "Unvan", "Birim", "Münhal", "Detay"].map((heading) => <th key={heading} style={{ padding: "13px 12px", borderBottom: "1px solid #e3e9e4", whiteSpace: "nowrap" }}>{heading}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((p) => (
+                    <tr key={p.id}>
+                      <td style={{ padding: 12, borderBottom: "1px solid #edf0ed" }}>{p.province || "—"}</td>
+                      <td style={{ padding: 12, borderBottom: "1px solid #edf0ed" }}>{p.branch || "—"}</td>
+                      <td style={{ padding: 12, borderBottom: "1px solid #edf0ed", fontWeight: 600 }}>{p.position_title}</td>
+                      <td style={{ padding: 12, borderBottom: "1px solid #edf0ed", maxWidth: 280 }}>{p.unit_name || "—"}</td>
+                      <td style={{ padding: 12, borderBottom: "1px solid #edf0ed", textAlign: "center" }}>{p.quota}</td>
+                      <td style={{ padding: 12, borderBottom: "1px solid #edf0ed" }}>
+                        {p.requirements ? (
+                          <details>
+                            <summary style={{ cursor: "pointer", color: "#246b45" }}>Görüntüle</summary>
+                            <p style={{ whiteSpace: "pre-wrap", maxWidth: 320, lineHeight: 1.5 }}>{p.requirements}</p>
+                          </details>
+                        ) : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                  {visible.length === 0 && <tr><td colSpan={6} style={{ padding: 28, textAlign: "center", color: "var(--muted)" }}>Filtrelerle eşleşen kadro bulunamadı.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: 16, borderTop: "1px solid #edf0ed", fontSize: 14 }}>
+              <span>Sayfa {page} / {pageCount}</span>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" disabled={page <= 1} onClick={() => setPage((v) => Math.max(1, v - 1))} style={{ padding: "8px 13px", borderRadius: 7, border: "1px solid #dce4dd", background: "white", cursor: page <= 1 ? "not-allowed" : "pointer" }}>Önceki</button>
+                <button type="button" disabled={page >= pageCount} onClick={() => setPage((v) => Math.min(pageCount, v + 1))} style={{ padding: "8px 13px", borderRadius: 7, border: "1px solid #dce4dd", background: "white", cursor: page >= pageCount ? "not-allowed" : "pointer" }}>Sonraki</button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </main>
   );
 }
