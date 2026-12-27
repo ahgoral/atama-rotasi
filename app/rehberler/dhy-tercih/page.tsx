@@ -152,10 +152,19 @@ export default function DhyTercihPage() {
                       <td style={{ padding: 12, borderBottom: "1px solid #edf0ed", maxWidth: 280 }}>{p.unit_name || "—"}</td>
                       <td style={{ padding: 12, borderBottom: "1px solid #edf0ed", textAlign: "center" }}>{p.quota}</td>
                       <td style={{ padding: 12, borderBottom: "1px solid #edf0ed" }}>
-                        {p.requirements ? (
+                        {p.requirements || (p.details && Object.keys(p.details).length > 0) ? (
                           <details>
                             <summary style={{ cursor: "pointer", color: "#246b45" }}>Görüntüle</summary>
-                            <p style={{ whiteSpace: "pre-wrap", maxWidth: 320, lineHeight: 1.5 }}>{p.requirements}</p>
+                            <div style={{ minWidth: 220, maxWidth: 360, paddingTop: 8, lineHeight: 1.55 }}>
+                              {p.details?.gender_restriction === "male" && (
+                                <p style={{ margin: "0 0 8px", color: "#9a3412", fontWeight: 700 }}>Yalnızca erkek adaylar tercih edebilir.</p>
+                              )}
+                              {p.details?.asm_population_average != null && <p style={{ margin: "4px 0" }}><strong>ASM nüfus ortalaması:</strong> {Number(p.details.asm_population_average).toLocaleString("tr-TR")}</p>}
+                              {p.details?.ahb_group != null && <p style={{ margin: "4px 0" }}><strong>AHB grubu:</strong> {String(p.details.ahb_group)}</p>}
+                              {p.details?.contracted_asc != null && <p style={{ margin: "4px 0" }}><strong>Sözleşmeli ASÇ:</strong> {p.details.contracted_asc ? "Var" : "Yok"}</p>}
+                              {p.details?.ahb_unit_type != null && <p style={{ margin: "4px 0" }}><strong>AHB birim türü:</strong> {String(p.details.ahb_unit_type)}</p>}
+                              {p.requirements && <p style={{ whiteSpace: "pre-wrap", margin: "8px 0 0", color: "var(--muted)" }}>{p.requirements}</p>}
+                            </div>
                           </details>
                         ) : "—"}
                       </td>
