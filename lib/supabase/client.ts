@@ -1,24 +1,33 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-let supabase: SupabaseClient | null = null;
+let supabasePromise: Promise<SupabaseClient> | null = null;
 
 /**
- * Creates and reuses the browser-side Supabase client.
- * The URL and publishable key are supplied through Cloudflare runtime variables.
+ * Loads the public Supabase configuration from the running Cloudflare Worker.
+ * This avoids relying on NEXT_PUBLIC values being injected during the build.
  */
-export function getSupabaseBrowserClient(): SupabaseClient {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+export function getSupabaseBrowserClient(): Promise<SupabaseClient> {
+  if (!supabasePromise) {
+    supabasePromise = (async () => {
+      const response = await fetch("/api/public-config", { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error("Supabase yapılandırması Cloudflare üzerinden alınamadı.");
+      }
 
-  if (!url || !publishableKey) {
-    throw new Error(
-      "Supabase yapılandırması eksik. NEXT_PUBLIC_SUPABASE_URL ve NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY değişkenlerini kontrol edin."
-    );
+      const config = (await response.json()) as {
+        supabaseUrl?: string;
+        supabasePublishableKey?: string;
+      };
+
+      if (!config.supabaseUrl || !config.supabasePublishableKey) {
+        throw new Error(
+          "Supabase yapılandırması eksik. Cloudflare Runtime variables bölümünü kontrol edin."
+        );
+      }
+
+      return createClient(config.supabaseUrl, config.supabasePublishableKey);
+    })();
   }
 
-  if (!supabase) {
-    supabase = createClient(url, publishableKey);
-  }
-
-  return supabase;
+  return supabasePromise;
 }
