@@ -16,7 +16,7 @@ export default function SupabaseTestPage() {
 
     async function testConnection() {
       try {
-        const supabase = getSupabaseBrowserClient();
+        const supabase = await getSupabaseBrowserClient();
         const { data, error } = await supabase
           .from("institutions")
           .select("name")
