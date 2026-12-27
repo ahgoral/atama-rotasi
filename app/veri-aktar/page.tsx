@@ -77,7 +77,7 @@ export default function VeriAktarPage() {
     if (!periodTitle.trim() || !periodSlug.trim() || rows.length === 0) return "";
     const values = rows.map((row) => {
       const details = Object.keys(row.details).length ? "'" + JSON.stringify(row.details).replace(/'/g, "''") + "'::jsonb" : "'{}'::jsonb";
-      return "(" + [
+      return "(v_period_id, " + [
         sqlText(row.positionTitle),
         sqlText(row.branch),
         sqlText(row.province),
