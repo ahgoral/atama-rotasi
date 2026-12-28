@@ -77,16 +77,30 @@ export default function LoginPage() {
     return value.replace(/[^0-9+]/g, "");
   }
 
-  function submitPhone(event: FormEvent) {
+  async function submitPhone(event: FormEvent) {
     event.preventDefault();
     setError("");
+    setLoading(true);
     const normalized = normalizePhone(phone);
     if (!/^\+?\d{10,15}$/.test(normalized)) {
       setError("Geçerli bir telefon numarası girin. Örnek: 05XXXXXXXXX");
       return;
     }
-    setPhone(normalized);
-    setStep("otp");
+    try {
+      const supabase = await getSupabaseBrowserClient();
+      const { data: alreadyRegistered, error: lookupError } = await supabase.rpc("candidate_phone_exists", { p_phone: normalized });
+      if (lookupError) throw lookupError;
+      if (alreadyRegistered) {
+        window.location.href = "/";
+        return;
+      }
+      setPhone(normalized);
+      setStep("otp");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Telefon numarası kontrol edilemedi.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function submitOtp(event: FormEvent) {
@@ -167,7 +181,7 @@ export default function LoginPage() {
             <label style={labelStyle}>Cep telefonu
               <input autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="05XX XXX XX XX" style={inputStyle} />
             </label>
-            <button className="header-cta" type="submit" style={{ border: 0, cursor: "pointer", padding: 14 }}>Devam et</button>
+            <button disabled={loading} className="header-cta" type="submit" style={{ border: 0, cursor: "pointer", padding: 14 }}>{loading ? "Kontrol ediliyor…" : "Devam et"}</button>
           </form>
         )}
 
