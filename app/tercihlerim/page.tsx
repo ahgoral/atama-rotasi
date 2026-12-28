@@ -1,0 +1,187 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+
+type Position = {
+  id: string;
+  position_title: string;
+  province: string | null;
+  branch: string | null;
+  unit_name: string | null;
+  quota: number;
+  requirements: string | null;
+  details: Record<string, unknown> | null;
+};
+
+export default function MyPreferencesPage() {
+  const [positions, setPositions] = useState<Position[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [branch, setBranch] = useState("");
+  const [gender, setGender] = useState<"male" | "female">("male");
+  const [periodId, setPeriodId] = useState("");
+  const [search, setSearch] = useState("");
+  const [province, setProvince] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const supabase = await getSupabaseBrowserClient();
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError || !user) throw new Error("Tercihlerinizi görmek için önce giriş yapın.");
+        const [{ data: profile, error: profileError }, { data: period, error: periodError }] = await Promise.all([
+          supabase.from("candidate_profiles").select("branch, gender").eq("id", user.id).single(),
+          supabase.from("appointment_periods").select("id").eq("slug", "132-donem-dhy-2026").single(),
+        ]);
+        if (profileError) throw profileError;
+        if (periodError) throw periodError;
+        const { data: rows, error: positionsError } = await supabase
+          .from("positions")
+          .select("id, position_title, province, branch, unit_name, quota, requirements, details")
+          .eq("period_id", period.id)
+          .eq("branch", profile.branch)
+          .order("province", { ascending: true })
+          .limit(5000);
+        if (positionsError) throw positionsError;
+        const { data: saved, error: savedError } = await supabase
+          .from("candidate_preferences")
+          .select("position_id, preference_order")
+          .eq("candidate_id", user.id)
+          .eq("period_id", period.id)
+          .order("preference_order", { ascending: true });
+        if (savedError) throw savedError;
+        if (!active) return;
+        setBranch(profile.branch);
+        setGender(profile.gender);
+        setPeriodId(period.id);
+        setPositions((rows ?? []) as Position[]);
+        setSelected((saved ?? []).map((row) => row.position_id));
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Tercihler yüklenemedi.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, []);
+
+  const provinces = useMemo(() => [...new Set(positions.map((p) => p.province).filter((v): v is string => Boolean(v)))].sort((a,b)=>a.localeCompare(b,"tr")), [positions]);
+  const visible = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase("tr-TR");
+    return positions.filter((p) => {
+      if (province && p.province !== province) return false;
+      if (p.details?.gender_restriction === "male" && gender !== "male") return false;
+      if (!term) return true;
+      return [p.position_title, p.province, p.unit_name, p.requirements].some((v) => v?.toLocaleLowerCase("tr-TR").includes(term));
+    });
+  }, [positions, province, search, gender]);
+  const chosen = selected.map((id) => positions.find((p) => p.id === id)).filter((p): p is Position => Boolean(p));
+
+  function add(id: string) {
+    if (!selected.includes(id)) setSelected((prev) => [...prev, id]);
+    setNotice("");
+  }
+  function remove(id: string) {
+    setSelected((prev) => prev.filter((x) => x !== id));
+    setNotice("");
+  }
+  function move(index: number, delta: number) {
+    const next = [...selected];
+    const target = index + delta;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    setSelected(next);
+    setNotice("");
+  }
+
+  async function save() {
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const supabase = await getSupabaseBrowserClient();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error("Oturum süreniz dolmuş. Yeniden giriş yapın.");
+      const { error: deleteError } = await supabase.from("candidate_preferences").delete().eq("candidate_id", user.id).eq("period_id", periodId);
+      if (deleteError) throw deleteError;
+      if (selected.length) {
+        const rows = selected.map((position_id, index) => ({
+          candidate_id: user.id,
+          period_id: periodId,
+          position_id,
+          preference_order: index + 1,
+        }));
+        const { error: insertError } = await supabase.from("candidate_preferences").insert(rows);
+        if (insertError) throw insertError;
+      }
+      setNotice("Tercih listeniz başarıyla kaydedildi.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Tercihler kaydedilemedi.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <main className="container" style={{ paddingTop: 36, paddingBottom: 80 }}>
+      <Link href="/rehberler/dhy-tercih" className="text-link">← DHY kadrolarına dön</Link>
+      <div style={{ marginTop: 22 }}>
+        <span className="eyebrow"><span className="eyebrow-dot" /> Aday paneli</span>
+        <h1 style={{ fontFamily: "Manrope, sans-serif", fontSize: "clamp(30px, 5vw, 42px)", marginBottom: 8 }}>Tercihlerim</h1>
+        <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Branşınız: <strong>{branch || "—"}</strong>. Kadroları seçin ve tercih sırasını belirleyin.</p>
+      </div>
+      {loading && <section className="panel" style={{ padding: 22, marginTop: 20 }}>Tercihler yükleniyor…</section>}
+      {error && <p role="alert" style={{ color: "#b42318", background: "#fff1f0", padding: 12, borderRadius: 8 }}>{error}</p>}
+      {!loading && !error && <>
+        <section className="panel" style={{ padding: 20, marginTop: 20 }}>
+          <h2 style={{ marginTop: 0, fontSize: 20 }}>Tercih sıranız ({chosen.length})</h2>
+          {chosen.length === 0 && <p style={{ color: "var(--muted)" }}>Henüz tercih eklemediniz. Aşağıdaki kadrolardan seçim yapın.</p>}
+          <ol style={{ paddingLeft: 24 }}>
+            {chosen.map((p, index) => <li key={p.id} style={{ padding: "9px 0", borderBottom: "1px solid #edf0ed" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                <span style={{ flex: "1 1 220px" }}><strong>{p.province}</strong> · {p.position_title}<br/><small style={{ color: "var(--muted)" }}>{p.unit_name} · Münhal: {p.quota}</small></span>
+                <button type="button" disabled={index===0} onClick={()=>move(index,-1)} aria-label="Yukarı taşı">↑</button>
+                <button type="button" disabled={index===chosen.length-1} onClick={()=>move(index,1)} aria-label="Aşağı taşı">↓</button>
+                <button type="button" onClick={()=>remove(p.id)} style={{ color: "#b42318" }}>Çıkar</button>
+              </div>
+            </li>)}
+          </ol>
+          <button type="button" disabled={saving} onClick={save} className="header-cta" style={{ border: 0, padding: "12px 18px", cursor: "pointer" }}>{saving ? "Kaydediliyor…" : "Tercihlerimi kaydet"}</button>
+          {notice && <p style={{ color: "#246b45", fontWeight: 700 }}>{notice}</p>}
+        </section>
+        <section className="panel" style={{ padding: 20, marginTop: 18 }}>
+          <h2 style={{ marginTop: 0, fontSize: 20 }}>Kadro seç</h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Kadro veya hastane ara" style={{ flex: "2 1 220px", padding: 11, border: "1px solid #dce4dd", borderRadius: 8 }}/>
+            <select value={province} onChange={e=>setProvince(e.target.value)} style={{ flex: "1 1 170px", padding: 11, border: "1px solid #dce4dd", borderRadius: 8, background: "white" }}>
+              <option value="">Tüm iller</option>{provinces.map(p=><option key={p}>{p}</option>)}
+            </select>
+          </div>
+          <p style={{ color: "var(--muted)", fontSize: 13 }}>{visible.length.toLocaleString("tr-TR")} uygun kadro listeleniyor. Cinsiyet kısıtlaması olan kadrolar filtrelenir.</p>
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 650, fontSize: 14 }}>
+              <thead><tr style={{ textAlign: "left", background: "#f5f8f5" }}>{["İl","Kadro / Unvan","Birim","Münhal",""].map(h=><th key={h} style={{ padding: 11 }}>{h}</th>)}</tr></thead>
+              <tbody>{visible.map(p=><tr key={p.id}>
+                <td style={{ padding: 10, borderTop: "1px solid #edf0ed" }}>{p.province}</td>
+                <td style={{ padding: 10, borderTop: "1px solid #edf0ed" }}>{p.position_title}</td>
+                <td style={{ padding: 10, borderTop: "1px solid #edf0ed" }}>{p.unit_name}</td>
+                <td style={{ padding: 10, borderTop: "1px solid #edf0ed", textAlign: "center" }}>{p.quota}</td>
+                <td style={{ padding: 10, borderTop: "1px solid #edf0ed" }}>
+                  <button type="button" disabled={selected.includes(p.id)} onClick={()=>add(p.id)}>{selected.includes(p.id) ? "Eklendi" : "Tercihe ekle"}</button>
+                </td>
+              </tr>)}
+              {visible.length===0 && <tr><td colSpan={5} style={{ padding: 20, textAlign: "center" }}>Uygun kadro bulunamadı.</td></tr>}</tbody>
+            </table>
+          </div>
+        </section>
+      </>}
+    </main>
+  );
+}
