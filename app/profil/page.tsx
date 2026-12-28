@@ -16,19 +16,50 @@ export default function ProfilePage() {
     async function load(){
       try{
         const supabase=await getSupabaseBrowserClient();
-        const {data:{user}}=await supabase.auth.getUser();
-        if(!user) throw new Error("Profilinizi görmek için giriş yapmalısınız.");
-        const [{data:p,error:pe},{data:period,error:per}]=await Promise.all([
-          supabase.from("candidate_profiles").select("phone,first_name,last_name,email,branch,gender").eq("id",user.id).single(),
-          supabase.from("appointment_periods").select("id").eq("slug","132-donem-dhy-2026").single()
-        ]);
-        if(pe) throw pe; if(per) throw per;
-        const {data:b,error:be}=await supabase.from("positions").select("branch").eq("period_id",period.id).limit(5000);
-        if(be) throw be;
-        const options=[...new Set((b??[]).map(x=>x.branch).filter((x):x is string=>Boolean(x?.trim())))].sort((a,c)=>a.localeCompare(c,"tr"));
-        if(active){setProfile({...p,gender:p.gender as "male"|"female"});setBranches(options);}
-      }catch(e){if(active)setError(e instanceof Error?e.message:"Profil yüklenemedi.");}
-      finally{if(active)setLoading(false);}
+        const {data:{user},error:authError}=await supabase.auth.getUser();
+        if(authError) throw authError;
+        if(!user) throw new Error("Profilinizi görmek için önce giriş yapmalısınız.");
+
+        // Profil kaydını bağımsız yükle; branş listesi hatası profili engellemesin.
+        const {data:p,error:pe}=await supabase
+          .from("candidate_profiles")
+          .select("phone,first_name,last_name,email,branch,gender")
+          .eq("id",user.id)
+          .maybeSingle();
+        if(pe) throw pe;
+        if(!p) throw new Error("Bu oturum için kayıtlı profil bulunamadı. Lütfen giriş işlemini yeniden yapın.");
+        if(active) setProfile({
+          phone:p.phone,
+          first_name:p.first_name,
+          last_name:p.last_name,
+          email:p.email,
+          branch:p.branch,
+          gender:p.gender
+        });
+
+        try{
+          const {data:period}=await supabase
+            .from("appointment_periods")
+            .select("id")
+            .eq("slug","132-donem-dhy-2026")
+            .maybeSingle();
+          if(period){
+            const {data:b}=await supabase
+              .from("positions")
+              .select("branch")
+              .eq("period_id",period.id)
+              .limit(5000);
+            const options=[...new Set((b??[]).map(x=>x.branch).filter((x):x is string=>Boolean(x?.trim())))].sort((a,c)=>a.localeCompare(c,"tr"));
+            if(active) setBranches(options);
+          }
+        }catch{
+          // Branş seçenekleri yüklenemese de profil görüntülenebilir.
+        }
+      }catch(e){
+        if(active) setError(e instanceof Error?e.message:"Profil yüklenemedi.");
+      }finally{
+        if(active) setLoading(false);
+      }
     }
     void load();return()=>{active=false;};
   },[]);
