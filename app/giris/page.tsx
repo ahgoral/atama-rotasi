@@ -179,7 +179,8 @@ export default function LoginPage() {
         {step === "done" && (
           <div style={{ marginTop: 24 }}>
             <p style={{ color: "var(--green-dark)", fontWeight: 700 }}>✓ {message || "Aday bilgileriniz kayıtlı."}</p>
-            <p style={{ color: "var(--muted)", fontSize: 13 }}>Tercih listesi oluşturma özelliğini bir sonraki adımda bu hesaba bağlayacağız.</p>
+            <p style={{ color: "var(--muted)", fontSize: 13 }}>DHY kadrolarından tercih listenizi oluşturabilirsiniz.</p>
+            <Link href="/tercihlerim" className="header-cta" style={{ display: "inline-flex", padding: "12px 16px", marginBottom: 12 }}>Tercihlerimi oluştur</Link>
             <button type="button" onClick={signOut} style={{ padding: "10px 14px", border: "1px solid #dce5df", borderRadius: 8, background: "white", cursor: "pointer" }}>Çıkış yap</button>
           </div>
         )}
