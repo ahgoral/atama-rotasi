@@ -108,7 +108,8 @@ export default function LoginPage() {
       setStep("done");
       setMessage("Bilgileriniz kaydedildi.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Profil kaydedilemedi.");
+      const detail = err && typeof err === "object" && "message" in err ? String((err as { message: unknown }).message) : err instanceof Error ? err.message : String(err);
+      setError(detail || "Profil kaydedilemedi.");
     } finally {
       setLoading(false);
     }
