@@ -101,6 +101,7 @@ export default function DhyTercihPage() {
         <span className="eyebrow"><span className="eyebrow-dot" /> Sağlık Bakanlığı · Tercih robotu</span>
         <h1 style={{ fontFamily: "Manrope, sans-serif", fontSize: "clamp(30px, 5vw, 44px)", letterSpacing: "-1.3px", lineHeight: 1.15, marginBottom: 8 }}>{periodTitle}</h1>
         <p style={{ color: "var(--muted)", lineHeight: 1.7, marginTop: 0 }}>Münhal kadroları il, branş ve birim bilgilerine göre inceleyin.</p>
+        <Link href="/giris" className="header-cta" style={{ display: "inline-flex", marginTop: 10 }}>Giriş yap / Tercihlerimi kaydet</Link>
       </div>
 
       {loading && <div className="panel" style={{ padding: 24, marginTop: 24 }}>Kadro verileri yükleniyor…</div>}
