@@ -1,0 +1,78 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useEffect, useState } from "react";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+
+export default function ProfilePage() {
+  const [profile,setProfile]=useState({phone:"",first_name:"",last_name:"",email:"",branch:"",gender:"male"});
+  const [branches,setBranches]=useState<string[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  useEffect(()=>{
+    let active=true;
+    async function load(){
+      try{
+        const supabase=await getSupabaseBrowserClient();
+        const {data:{user}}=await supabase.auth.getUser();
+        if(!user) throw new Error("Profilinizi görmek için giriş yapmalısınız.");
+        const [{data:p,error:pe},{data:period,error:per}]=await Promise.all([
+          supabase.from("candidate_profiles").select("phone,first_name,last_name,email,branch,gender").eq("id",user.id).single(),
+          supabase.from("appointment_periods").select("id").eq("slug","132-donem-dhy-2026").single()
+        ]);
+        if(pe) throw pe; if(per) throw per;
+        const {data:b,error:be}=await supabase.from("positions").select("branch").eq("period_id",period.id).limit(5000);
+        if(be) throw be;
+        const options=[...new Set((b??[]).map(x=>x.branch).filter((x):x is string=>Boolean(x?.trim())))].sort((a,c)=>a.localeCompare(c,"tr"));
+        if(active){setProfile({...p,gender:p.gender as "male"|"female"});setBranches(options);}
+      }catch(e){if(active)setError(e instanceof Error?e.message:"Profil yüklenemedi.");}
+      finally{if(active)setLoading(false);}
+    }
+    void load();return()=>{active=false;};
+  },[]);
+  async function save(e:FormEvent){
+    e.preventDefault();setSaving(true);setError("");setNotice("");
+    try{
+      const supabase=await getSupabaseBrowserClient();
+      const {data:{user}}=await supabase.auth.getUser();
+      if(!user) throw new Error("Oturum bulunamadı.");
+      const {error:e}=await supabase.from("candidate_profiles").update({
+        first_name:profile.first_name.trim(),last_name:profile.last_name.trim(),
+        email:profile.email.trim().toLowerCase(),branch:profile.branch,gender:profile.gender,
+        updated_at:new Date().toISOString()
+      }).eq("id",user.id);
+      if(e) throw e;
+      setNotice("Profil bilgileriniz güncellendi.");
+    }catch(e){setError(e instanceof Error?e.message:"Profil kaydedilemedi.");}
+    finally{setSaving(false);}
+  }
+  async function logout(){
+    const supabase=await getSupabaseBrowserClient();await supabase.auth.signOut();window.location.href="/";
+  }
+  const input={width:"100%",padding:13,border:"1px solid #dce5df",borderRadius:9,background:"white",color:"#142b3b"};
+  const label={display:"grid",gap:7,color:"#344b55",fontSize:13,fontWeight:700 as const};
+  return <main className="container" style={{maxWidth:620,paddingTop:40,paddingBottom:80}}>
+    <Link href="/" className="text-link">← Ana sayfa</Link>
+    <section className="panel" style={{marginTop:22,padding:28}}>
+      <span className="eyebrow"><span className="eyebrow-dot"/> Aday hesabı</span>
+      <h1 style={{fontFamily:"Manrope, sans-serif",fontSize:32,margin:"16px 0"}}>Profilim</h1>
+      {loading?<p>Profil yükleniyor…</p>:error?<p role="alert" style={{color:"#b42318"}}>{error}</p>:
+      <form onSubmit={save} style={{display:"grid",gap:14}}>
+        <label style={label}>Telefon numarası<input value={profile.phone} readOnly style={{...input,background:"#f5f7f5"}}/></label>
+        <label style={label}>Ad<input required value={profile.first_name} onChange={e=>setProfile({...profile,first_name:e.target.value})} style={input}/></label>
+        <label style={label}>Soyad<input required value={profile.last_name} onChange={e=>setProfile({...profile,last_name:e.target.value})} style={input}/></label>
+        <label style={label}>E-posta<input required type="email" value={profile.email} onChange={e=>setProfile({...profile,email:e.target.value})} style={input}/></label>
+        <label style={label}>Branş<select required value={profile.branch} onChange={e=>setProfile({...profile,branch:e.target.value})} style={input}><option value="">Branş seçin</option>{branches.map(b=><option key={b} value={b}>{b}</option>)}</select></label>
+        <label style={label}>Cinsiyet<select value={profile.gender} onChange={e=>setProfile({...profile,gender:e.target.value})} style={input}><option value="male">Erkek</option><option value="female">Kadın</option></select></label>
+        <button disabled={saving} className="header-cta" style={{border:0,padding:14,cursor:"pointer"}}>{saving?"Kaydediliyor…":"Değişiklikleri kaydet"}</button>
+        {notice&&<p style={{color:"#246b45",fontWeight:700}}>{notice}</p>}
+      </form>}
+      <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:18}}>
+        <Link href="/tercihlerim" className="text-link">Tercihlerim →</Link>
+        <button type="button" onClick={logout} style={{padding:"9px 13px",border:"1px solid #dce5df",borderRadius:8,background:"white",cursor:"pointer"}}>Çıkış yap</button>
+      </div>
+    </section>
+  </main>;
+}
