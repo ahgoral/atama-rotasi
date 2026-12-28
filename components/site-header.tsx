@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function SiteHeader() {
   const [signedIn, setSignedIn] = useState(false);
+  const pathname = usePathname();
   useEffect(() => {
     let active = true;
     getSupabaseBrowserClient().then(async (supabase) => {
@@ -31,7 +33,7 @@ export default function SiteHeader() {
         </div>
       </div>
       <nav className="main-nav" aria-label="Ana menü"><div className="container nav-inner">
-        <Link href="/">Ana Sayfa</Link><Link href="/rehberler">Atama Rehberleri</Link><Link href="/rehberler/saglik-bakanligi-kura">Sağlık Bakanlığı Kura</Link><Link href="/rehberler/dhy-tercih">DHY Tercih</Link><Link href="/rehberler/kpss-tercih">KPSS Tercih</Link><Link href="/atama-takvimi">Atama Takvimi</Link>
+        <Link className={pathname === "/" ? "active" : ""} href="/">Ana Sayfa</Link><Link className={pathname.startsWith("/rehberler") ? "active" : ""} href="/rehberler">Atama Rehberleri</Link><Link className={pathname === "/rehberler/saglik-bakanligi-kura" ? "active" : ""} href="/rehberler/saglik-bakanligi-kura">Sağlık Bakanlığı Kura</Link><Link className={pathname === "/rehberler/dhy-tercih" ? "active" : ""} href="/rehberler/dhy-tercih">DHY Tercih</Link><Link className={pathname === "/rehberler/kpss-tercih" ? "active" : ""} href="/rehberler/kpss-tercih">KPSS Tercih</Link><Link className={pathname === "/atama-takvimi" ? "active" : ""} href="/atama-takvimi">Atama Takvimi</Link>
       </div></nav>
     </header>
   </>;
