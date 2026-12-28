@@ -29,7 +29,7 @@ export default function SiteHeader() {
         </Link>
         <div className="header-actions">
           <Link className="header-link" href="/rehberler">Tüm Rehberler</Link>
-          <Link className="header-cta" href={signedIn ? "/profil" : "/giris"}>{signedIn ? "Profilim" : "Giriş yap"}</Link>
+          <Link className="header-cta" href={signedIn ? "/profil" : "/giris"}>Profilim</Link>
         </div>
       </div>
       <nav className="main-nav" aria-label="Ana menü"><div className="container nav-inner">
