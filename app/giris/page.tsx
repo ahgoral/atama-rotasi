@@ -22,6 +22,29 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [branches, setBranches] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadBranches() {
+      try {
+        const supabase = await getSupabaseBrowserClient();
+        const { data: period, error: periodError } = await supabase
+          .from("appointment_periods").select("id").eq("slug", "132-donem-dhy-2026").single();
+        if (periodError) throw periodError;
+        const { data, error: branchError } = await supabase
+          .from("positions").select("branch").eq("period_id", period.id).limit(5000);
+        if (branchError) throw branchError;
+        const values = [...new Set((data ?? []).map((row) => row.branch).filter((value): value is string => Boolean(value?.trim())))];
+        values.sort((a, b) => a.localeCompare(b, "tr"));
+        if (active) setBranches(values);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Branş listesi yüklenemedi.");
+      }
+    }
+    void loadBranches();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -165,7 +188,12 @@ export default function LoginPage() {
             <label style={labelStyle}>Ad<input required value={profile.first_name} onChange={(e) => setProfile({ ...profile, first_name: e.target.value })} style={inputStyle} /></label>
             <label style={labelStyle}>Soyad<input required value={profile.last_name} onChange={(e) => setProfile({ ...profile, last_name: e.target.value })} style={inputStyle} /></label>
             <label style={labelStyle}>E-posta (hesap kurtarma için)<input required type="email" autoComplete="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} style={inputStyle} /></label>
-            <label style={labelStyle}>Branş<input required value={profile.branch} onChange={(e) => setProfile({ ...profile, branch: e.target.value })} placeholder="Örn. Acil Tıp" style={inputStyle} /></label>
+            <label style={labelStyle}>Branş
+              <select required value={profile.branch} onChange={(e) => setProfile({ ...profile, branch: e.target.value })} style={inputStyle}>
+                <option value="">Branşınızı seçin</option>
+                {branches.map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </label>
             <label style={labelStyle}>Cinsiyet
               <select value={profile.gender} onChange={(e) => setProfile({ ...profile, gender: e.target.value as "male" | "female" })} style={inputStyle}>
                 <option value="male">Erkek</option>
