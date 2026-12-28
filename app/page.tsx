@@ -48,39 +48,6 @@ const quickLinks = [
 export default function HomePage() {
   return (
     <>
-      <div className="top-strip">
-        <div className="container top-strip-inner">
-          <span>Atama ve tercih süreçlerinde güvenilir yol arkadaşınız.</span>
-          <span>Bilgilendirme platformu · <a href="#hakkimizda">Hakkımızda</a></span>
-        </div>
-      </div>
-
-      <header className="site-header">
-        <div className="container header-main">
-          <Link href="/" className="brand" aria-label="Atama Rotası ana sayfa">
-            <span className="brand-mark"><CompassMark /></span>
-            <span>
-              <span className="brand-name">atama <span>rotası</span></span>
-              <span className="brand-caption">Doğru tercih, doğru yön</span>
-            </span>
-          </Link>
-          <div className="header-actions">
-            <Link className="header-link" href="/rehberler">Tüm Rehberler</Link>
-            <Link className="header-cta" href="/rehberler">Araçları Keşfet <span aria-hidden="true">↗</span></Link>
-          </div>
-        </div>
-        <nav className="main-nav" aria-label="Ana menü">
-          <div className="container nav-inner">
-            <Link className="active" href="/">Ana Sayfa</Link>
-            <Link href="/rehberler">Atama Rehberleri</Link>
-            <Link href="/rehberler/saglik-bakanligi-kura">Sağlık Bakanlığı Kura</Link>
-            <Link href="/rehberler/dhy-tercih">DHY Tercih</Link>
-            <Link href="/rehberler/kpss-tercih">KPSS Tercih</Link>
-            <Link href="/atama-takvimi">Atama Takvimi</Link>
-          </div>
-        </nav>
-      </header>
-
       <main>
         <section className="hero">
           <div className="container hero-grid">
