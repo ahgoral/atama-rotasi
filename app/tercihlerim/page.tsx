@@ -192,7 +192,7 @@ export default function MyPreferencesPage() {
             </select>
           </div>
           <p style={{ color: "var(--muted)", fontSize: 13 }}>{visible.length.toLocaleString("tr-TR")} uygun kadro listeleniyor. Cinsiyet kısıtlaması olan kadrolar filtrelenir.</p>
-          <div className="table-scroll" style={{ overflowX: "auto" }}>
+          <div className="table-scroll table-preferences" style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 650, fontSize: 14 }}>
               <thead><tr style={{ textAlign: "left", background: "#f5f8f5" }}>{["İl","Kadro / Unvan","Birim","Münhal",""].map(h=><th key={h} style={{ padding: 11 }}>{h}</th>)}</tr></thead>
               <tbody>{visible.map(p=><tr key={p.id}>
