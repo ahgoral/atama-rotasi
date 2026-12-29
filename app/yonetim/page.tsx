@@ -26,7 +26,7 @@ function parseImport(raw: string) {
     if (asc) details.contracted_asc = /var/i.test(asc[1].trim());
     if (unitType) details.ahb_unit_type = unitType[1].trim();
     if (/sadece\s erkek/i.test(description)) details.gender_restriction = "male";
-    return { province: (c[0] ?? "").trim(), position_title: (c[1] ?? "").trim(), branch: (c[2] ?? "").trim(), unit_name: (c[3] ?? "").trim(), quota: Number(quotaText), requirements: description, details, source_reference: "" };
+    return { province: (c[0] ?? "").trim(), position_title: (c[1] ?? "").trim(), branch: (c[2] ?? "").trim(), unit_name: (c[3] ?? "").trim(), quota: quotaText ? Number(quotaText) : Number.NaN, requirements: description, details, source_reference: "" };
   });
 }
 
