@@ -22,8 +22,17 @@ export async function POST(request: Request) {
     const serviceKey = variables.SUPABASE_SERVICE_ROLE_KEY;
     const turnstileSecret = variables.TURNSTILE_SECRET_KEY;
 
-    if (!supabaseUrl || !serviceKey || !turnstileSecret) {
-      return Response.json({ error: "Giriş güvenlik ayarları henüz tamamlanmadı." }, { status: 503 });
+    const missingSettings = [
+      !supabaseUrl ? "NEXT_PUBLIC_SUPABASE_URL" : null,
+      !serviceKey ? "SUPABASE_SERVICE_ROLE_KEY" : null,
+      !turnstileSecret ? "TURNSTILE_SECRET_KEY" : null,
+    ].filter((value): value is string => Boolean(value));
+
+    if (missingSettings.length > 0) {
+      return Response.json(
+        { error: "Giriş güvenlik ayarları henüz tamamlanmadı.", missingSettings },
+        { status: 503, headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     const body = await request.json() as { phone?: string; turnstileToken?: string };
