@@ -106,7 +106,7 @@ export default function AdminPage() {
       });
       if (rpcError) throw rpcError;
       await refresh(); setNotice("Atama dönemi kaydedildi.");
-      setPeriodForm({ ...periodForm, id: "" });
+      setPeriodForm({ id: "", title: "", slug: "", appointment_type: "dhy", description: "", status: "draft", source_url: "" });
     } catch (e) { setError(e instanceof Error ? e.message : "Dönem kaydedilemedi."); }
     finally { setSaving(false); }
   }
@@ -188,7 +188,7 @@ export default function AdminPage() {
         <label style={labelStyle}>Kurum<input value="Sağlık Bakanlığı" readOnly style={{...fieldStyle,background:"#f5f7f5"}}/></label>
         <label style={{...labelStyle,gridColumn:"1 / -1"}}>Resmî kaynak URL<input value={periodForm.source_url} onChange={e=>setPeriodForm({...periodForm,source_url:e.target.value})} style={fieldStyle}/></label>
         <label style={{...labelStyle,gridColumn:"1 / -1"}}>Açıklama<textarea value={periodForm.description} onChange={e=>setPeriodForm({...periodForm,description:e.target.value})} rows={2} style={fieldStyle}/></label>
-        <div className="admin-form-actions"><button className="primary-action" disabled={saving}>{saving?"Kaydediliyor…":periodForm.id?"Dönemi güncelle":"Dönem oluştur"}</button>{periodForm.id&&<button type="button" className="admin-secondary" onClick={()=>setPeriodForm({...periodForm,id:""})}>Yeni dönem formu</button>}</div>
+        <div className="admin-form-actions"><button className="primary-action" disabled={saving}>{saving?"Kaydediliyor…":periodForm.id?"Dönemi güncelle":"Dönem oluştur"}</button>{periodForm.id&&<button type="button" className="admin-secondary" onClick={()=>setPeriodForm({id:"",title:"",slug:"",appointment_type:"dhy",description:"",status:"draft",source_url:""})}>Yeni dönem formu</button>}</div>
       </form>
       <div className="admin-period-list">{periods.map(p=><div key={p.id}><span><strong>{p.title}</strong><small>{p.slug} · {p.status}</small></span><button type="button" className="admin-secondary" onClick={()=>editPeriod(p)}>Düzenle</button></div>)}</div>
     </section>
