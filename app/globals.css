@@ -205,7 +205,7 @@ button, a.header-cta, .action-button { min-height: 42px; }
   .profile-subnav { grid-template-columns: 1fr; }
   .insight-actions { grid-template-columns: 1fr; }
   .insight-button { width: 100%; }
-  .table-scroll { overflow: visible; }
+  .table-scroll { overflow-x: visible !important; overflow-y: visible !important; }
   .table-scroll table, .table-scroll thead, .table-scroll tbody,
   .table-scroll tr, .table-scroll th, .table-scroll td { display: block; width: 100%; }
   .table-scroll thead { display: none; }
@@ -219,7 +219,11 @@ button, a.header-cta, .action-button { min-height: 42px; }
   .table-scroll tbody tr td:nth-child(2)::before { content: "Branş / Kadro"; }
   .table-scroll tbody tr td:nth-child(3)::before { content: "Birim"; }
   .table-scroll tbody tr td:nth-child(4)::before { content: "Kontenjan"; }
-  .table-scroll tbody tr td:nth-child(5)::before { content: "İşlem"; }
+  .table-scroll.table-preferences tbody tr td:nth-child(5)::before { content: "İşlem"; }
+  .table-scroll.table-dhy tbody tr td:nth-child(5)::before { content: "Kontenjan"; }
+  .table-scroll.table-dhy tbody tr td:nth-child(6)::before { content: "Detay"; }
+  .table-scroll.table-stats tbody tr td:nth-child(5)::before { content: "Platform tercihi"; }
+  .table-scroll.table-stats tbody tr td:nth-child(6)::before { content: "İlk 5 tercihte"; }
   .table-scroll tbody tr td:nth-child(6)::before { content: "Detay"; }
   .table-scroll tbody tr td:nth-child(7)::before { content: "Bilgi"; }
   .table-scroll tbody tr td[colspan] { grid-column: 1 / -1; display: block; text-align: center !important; }
