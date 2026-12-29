@@ -36,7 +36,10 @@ export default function DhyTercihPage() {
         const { data: period, error: periodError } = await supabase
           .from("appointment_periods")
           .select("id, title")
-          .eq("slug", "132-donem-dhy-2026")
+          .eq("appointment_type", "dhy")
+          .eq("status", "published")
+          .order("created_at", { ascending: false })
+          .limit(1)
           .maybeSingle();
 
         if (periodError) throw periodError;
