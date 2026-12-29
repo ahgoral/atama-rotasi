@@ -84,17 +84,21 @@ export default function LoginPage() {
   }, []);
 
   function normalizePhone(value: string) {
-    const digits = value.replace(/\D/g, "");
-    if (digits.startsWith("0") && digits.length === 11) return `+90${digits.slice(1)}`;
-    if (digits.startsWith("90") && digits.length === 12) return `+${digits}`;
-    return digits.length === 10 ? `+90${digits}` : value.trim();
+    return value.replace(/\D/g, "");
+  }
+
+  function toE164(value: string) {
+    if (value.startsWith("90") && value.length === 12) return `+${value}`;
+    if (value.startsWith("0") && value.length === 11) return `+90${value.slice(1)}`;
+    if (value.length === 10) return `+90${value}`;
+    return value;
   }
 
   async function submitPhone(event: FormEvent) {
     event.preventDefault();
     setError("");
     const normalized = normalizePhone(phone);
-    if (!/^\+?\d{10,15}$/.test(normalized)) {
+    if (!/^\d{10,15}$/.test(normalized)) {
       setError("Geçerli bir telefon numarası girin. Örnek: 05XX XXX XX XX");
       return;
     }
@@ -137,7 +141,7 @@ export default function LoginPage() {
     try {
       const supabase = await getSupabaseBrowserClient();
       const { data, error: signUpError } = await supabase.auth.signUp({
-        phone,
+        phone: toE164(phone),
         password,
         options: {
           data: {
@@ -177,7 +181,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const supabase = await getSupabaseBrowserClient();
-      const { data, error: loginError } = await supabase.auth.signInWithPassword({ phone, password });
+      const { data, error: loginError } = await supabase.auth.signInWithPassword({ phone: toE164(phone), password });
       if (loginError) throw loginError;
       if (!data.user) throw new Error("Giriş yapılamadı.");
       const { data: savedProfile, error: profileError } = await supabase
