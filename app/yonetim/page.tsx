@@ -42,7 +42,7 @@ function parseImport(raw: string): ImportRow[] {
       if (!branch) errors.push("Branş eksik");
       if (!unit_name) errors.push("Birim adı eksik");
       if (!quotaText || !Number.isSafeInteger(quota) || quota < 0) errors.push("Münhal sayısı geçersiz");
-      const key = [province, position_title, branch, unit_name].map(v => v.toLocaleLowerCase("tr-TR").replace(/\\s+/g, " ").trim()).join("|");
+      const key = [province, position_title, branch, unit_name].map(v => v.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim()).join("|");
       if (province && position_title && branch && unit_name && seen.has(key)) errors.push("Dosyada mükerrer satır");
       if (key && province && position_title && branch && unit_name) seen.add(key);
       return { line: number, province, position_title, branch, unit_name, quota, requirements: description, details, source_reference: "", errors };
@@ -126,7 +126,7 @@ export default function AdminPage() {
     let duplicates = 0;
     for (const p of periodPositions) {
       const key = [p.province, p.position_title, p.branch, p.unit_name]
-        .map(v => (v ?? "").toLocaleLowerCase("tr-TR").replace(/\\s+/g, " ").trim()).join("|");
+        .map(v => (v ?? "").toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim()).join("|");
       if (keys.has(key)) duplicates += 1;
       else keys.add(key);
     }
@@ -140,7 +140,7 @@ export default function AdminPage() {
   const parsedImport = useMemo(() => parseImport(rawImport), [rawImport]);
   const validImport = parsedImport.filter(r => r.errors.length === 0);
   const invalidImport = parsedImport.length - validImport.length;
-  const importSourceValid = /^https?:\\/\\/[^\\s]+$/i.test(importSource.trim());
+  const importSourceValid = /^https?:\/\/[^\s]+$/i.test(importSource.trim());
   const importTooLarge = parsedImport.length > 5000;
 
   async function refresh() {
