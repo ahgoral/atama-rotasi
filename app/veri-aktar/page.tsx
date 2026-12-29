@@ -141,7 +141,7 @@ $import$;`;
       <textarea value={raw} onChange={(e) => { setRaw(e.target.value); setMessage(""); }} placeholder="Excel'den satırları kopyalayıp buraya yapıştırın..." rows={12} style={{ width: "100%", padding: 10, marginTop: 6, fontFamily: "monospace" }} />
       <p><strong>Okunan kayıt:</strong> {rows.length} <span style={{ color: "#66736b" }}>· Geçersiz/eksik satırlar aktarım dışında kalır.</span></p>
       {rows.length > 0 && (
-        <div style={{ overflowX: "auto", margin: "16px 0" }}>
+        <div className="table-scroll" style={{ overflowX: "auto", margin: "16px 0" }}>
           <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}>
             <thead><tr>{["İl", "Unvan", "Branş", "Birim", "Münhal"].map((h) => <th key={h} style={{ textAlign: "left", padding: 8, borderBottom: "1px solid #ccd5ce" }}>{h}</th>)}</tr></thead>
             <tbody>{rows.slice(0, 8).map((r, i) => <tr key={i}>{[r.province, r.positionTitle, r.branch, r.unitName, r.quota].map((v, j) => <td key={j} style={{ padding: 8, borderBottom: "1px solid #e5eae6" }}>{v}</td>)}</tr>)}</tbody>
