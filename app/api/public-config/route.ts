@@ -8,6 +8,7 @@ export async function GET() {
 
   const supabaseUrl = variables.NEXT_PUBLIC_SUPABASE_URL;
   const supabasePublishableKey = variables.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const turnstileSiteKey = variables.TURNSTILE_SITE_KEY;
 
   if (!supabaseUrl || !supabasePublishableKey) {
     return Response.json(
@@ -17,7 +18,7 @@ export async function GET() {
   }
 
   return Response.json(
-    { supabaseUrl, supabasePublishableKey },
+    { supabaseUrl, supabasePublishableKey, turnstileSiteKey },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
