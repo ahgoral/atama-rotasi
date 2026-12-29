@@ -121,6 +121,22 @@ export default function AdminPage() {
     if (!term) return periodPositions;
     return periodPositions.filter(p => [p.province, p.position_title, p.branch, p.unit_name].some(v => v?.toLocaleLowerCase("tr-TR").includes(term)));
   }, [periodPositions, query]);
+  const dataQuality = useMemo(() => {
+    const keys = new Set<string>();
+    let duplicates = 0;
+    for (const p of periodPositions) {
+      const key = [p.province, p.position_title, p.branch, p.unit_name]
+        .map(v => (v ?? "").toLocaleLowerCase("tr-TR").replace(/\\s+/g, " ").trim()).join("|");
+      if (keys.has(key)) duplicates += 1;
+      else keys.add(key);
+    }
+    return {
+      duplicates,
+      zeroQuota: periodPositions.filter(p => p.quota === 0).length,
+      missingSource: periodPositions.filter(p => !p.source_reference?.trim()).length,
+      missingDetails: periodPositions.filter(p => !p.requirements?.trim()).length,
+    };
+  }, [periodPositions]);
   const parsedImport = useMemo(() => parseImport(rawImport), [rawImport]);
   const validImport = parsedImport.filter(r => r.errors.length === 0);
   const invalidImport = parsedImport.length - validImport.length;
@@ -134,6 +150,12 @@ export default function AdminPage() {
   async function savePeriod(e: FormEvent) {
     e.preventDefault(); setSaving(true); setError(""); setNotice("");
     try {
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(periodForm.slug)) throw new Error("Dönem kodu yalnızca küçük harf, rakam ve tire içermelidir.");
+      if (!["draft", "published", "closed"].includes(periodForm.status)) throw new Error("Geçersiz dönem durumu.");
+      if (periodForm.source_url.trim()) {
+        try { const url = new URL(periodForm.source_url); if (!["http:", "https:"].includes(url.protocol)) throw new Error(); }
+        catch { throw new Error("Resmî kaynak adresi geçerli bir HTTP/HTTPS URL olmalıdır."); }
+      }
       const supabase = await getSupabaseBrowserClient();
       const { error: rpcError } = await supabase.rpc("admin_upsert_period", {
         p_id: periodForm.id || null, p_institution_slug: "saglik-bakanligi", p_title: periodForm.title,
@@ -214,6 +236,12 @@ export default function AdminPage() {
       <div className="panel"><small>Toplam kadro</small><strong>{positions.length.toLocaleString("tr-TR")}</strong></div>
       <div className="panel"><small>Seçili dönem kadrosu</small><strong>{periodPositions.length.toLocaleString("tr-TR")}</strong></div>
     </section>
+    {activePeriod&&<section className="admin-stats" aria-label="Seçili dönem veri kontrolü">
+      <div className="panel"><small>Mükerrer kayıt şüphesi</small><strong>{dataQuality.duplicates.toLocaleString("tr-TR")}</strong></div>
+      <div className="panel"><small>Sıfır kontenjanlı kayıt</small><strong>{dataQuality.zeroQuota.toLocaleString("tr-TR")}</strong></div>
+      <div className="panel"><small>Kaynak referansı eksik</small><strong>{dataQuality.missingSource.toLocaleString("tr-TR")}</strong></div>
+    </section>
+    }
 
     <section className="panel admin-section">
       <div className="admin-section-head"><div><h2>Dönem yönetimi</h2><p>DHY ilan dönemini oluşturun, düzenleyin veya yayın durumunu değiştirin.</p></div></div>
