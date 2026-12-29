@@ -98,6 +98,10 @@ export default function ProfilePage() {
   const label={display:"grid",gap:7,color:"#344b55",fontSize:13,fontWeight:700 as const};
   return <main className="container" style={{maxWidth:620,paddingTop:40,paddingBottom:80}}>
     <Link href="/" className="text-link">← Ana sayfa</Link>
+    <nav className="profile-subnav" aria-label="Profil menüsü">
+      <Link href="/tercihlerim">Tercihlerim <span aria-hidden="true">→</span></Link>
+      <Link href="/profil" className="active" aria-current="page">Üyelik Bilgilerim <span aria-hidden="true">✓</span></Link>
+    </nav>
     <section className="panel" style={{marginTop:22,padding:28}}>
       <span className="eyebrow"><span className="eyebrow-dot"/> Aday hesabı</span>
       <h1 style={{fontFamily:"Manrope, sans-serif",fontSize:32,margin:"16px 0"}}>Profilim</h1>
@@ -113,7 +117,6 @@ export default function ProfilePage() {
         {notice&&<p style={{color:"#246b45",fontWeight:700}}>{notice}</p>}
       </form>}
       <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:18}}>
-        <Link href="/tercihlerim" className="text-link">Tercihlerim →</Link>
         <button type="button" onClick={logout} style={{padding:"9px 13px",border:"1px solid #dce5df",borderRadius:8,background:"white",cursor:"pointer"}}>Çıkış yap</button>
       </div>
     </section>
