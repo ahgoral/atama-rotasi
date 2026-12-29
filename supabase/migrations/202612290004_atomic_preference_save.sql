@@ -26,7 +26,7 @@ begin
       using errcode = 'check_violation';
   end if;
 
-  if cardinality(p_position_ids) is distinct from (
+  if coalesce(cardinality(p_position_ids), 0) <> (
     select count(distinct x)::integer from unnest(coalesce(p_position_ids, '{}'::uuid[])) as x
   ) then
     raise exception 'Aynı kadro birden fazla kez seçilemez.'
