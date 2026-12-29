@@ -15,24 +15,24 @@ type ImportRow = { line: number; province: string; position_title: string; branc
 
 function parseImport(raw: string): ImportRow[] {
   const expectedHeaders = ["İL ADI", "UNVAN", "BRANŞ", "BİRİM ADI", "MÜNHAL SAYISI", "AÇIKLAMA"];
-  const normalizeHeader = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleUpperCase("tr-TR");
-  const lines = raw.split(/\\r?\\n/).map((line, index) => ({ line, number: index + 1 }))
+  const normalizeHeader = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleUpperCase("tr-TR");
+  const lines = raw.split(/\r?\n/).map((line, index) => ({ line, number: index + 1 }))
     .filter(item => item.line.trim().length > 0);
   if (!lines.length) return [];
-  const firstCells = lines[0].line.split("\\t");
+  const firstCells = lines[0].line.split("\t");
   const hasHeader = firstCells.length === expectedHeaders.length
     && firstCells.every((value, index) => normalizeHeader(value) === expectedHeaders[index]);
   const dataLines = hasHeader ? lines.slice(1) : lines;
   const seen = new Set<string>();
 
   return dataLines.map(({ line, number }) => {
-    const c = line.split("\\t");
+    const c = line.split("\t");
     const province = (c[0] ?? "").trim();
     const position_title = (c[1] ?? "").trim();
     const branch = (c[2] ?? "").trim();
     const unit_name = (c[3] ?? "").trim();
     const description = (c[5] ?? "").trim();
-    const quotaText = (c[4] ?? "").trim().replace(/\\./g, "").replace(",", ".");
+    const quotaText = (c[4] ?? "").trim().replace(/\./g, "").replace(",", ".");
     const quota = quotaText ? Number(quotaText) : Number.NaN;
     const details: Record<string, string | number | boolean> = {};
     const errors: string[] = [];
@@ -43,18 +43,18 @@ function parseImport(raw: string): ImportRow[] {
     if (!unit_name) errors.push("Birim adı eksik");
     if (!quotaText || !Number.isSafeInteger(quota) || quota < 0) errors.push("Münhal sayısı geçersiz");
 
-    const population = description.match(/ASM\\s*Nüfus\\s*Ortalama\\s*:\\s*([\\d.,]+)/i);
-    const group = description.match(/AHB\\s*GRUBU\\s*:\\s*([^,]+)/i);
-    const asc = description.match(/SÖZLEŞMELİ\\s*ASÇ\\s*DURUMU\\s*\\(VAR\\s*\\/\\s*YOK\\)\\s*:\\s*([^,]+)/i);
-    const unitType = description.match(/AHB\\s*BİRİM\\s*TÜRÜ\\s*:\\s*([^,]+)/i);
-    if (population) details.asm_population_average = Number(population[1].replace(/\\./g, "").replace(",", "."));
+    const population = description.match(/ASM\s*Nüfus\s*Ortalama\s*:\s*([\d.,]+)/i);
+    const group = description.match(/AHB\s*GRUBU\s*:\s*([^,]+)/i);
+    const asc = description.match(/SÖZLEŞMELİ\s*ASÇ\s*DURUMU\s*\(VAR\s*\/\s*YOK\)\s*:\s*([^,]+)/i);
+    const unitType = description.match(/AHB\s*BİRİM\s*TÜRÜ\s*:\s*([^,]+)/i);
+    if (population) details.asm_population_average = Number(population[1].replace(/\./g, "").replace(",", "."));
     if (group) details.ahb_group = group[1].trim();
     if (asc) details.contracted_asc = /var/i.test(asc[1].trim());
     if (unitType) details.ahb_unit_type = unitType[1].trim();
-    if (/sadece\\s+erkek/i.test(description)) details.gender_restriction = "male";
+    if (/sadece\s+erkek/i.test(description)) details.gender_restriction = "male";
 
     const key = [province, position_title, branch, unit_name]
-      .map(v => v.toLocaleLowerCase("tr-TR").replace(/\\s+/g, " ").trim()).join("|");
+      .map(v => v.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim()).join("|");
     if (province && position_title && branch && unit_name && seen.has(key)) errors.push("Dosyada mükerrer satır");
     if (province && position_title && branch && unit_name) seen.add(key);
     return { line: number, province, position_title, branch, unit_name, quota, requirements: description, details, source_reference: "", errors };
@@ -158,11 +158,11 @@ export default function AdminPage() {
   const importQuotaTotal = validImport.reduce((total, row) => total + row.quota, 0);
   const existingImportKeys = useMemo(() => new Set(periodPositions.map(p =>
     [p.province, p.position_title, p.branch, p.unit_name]
-      .map(v => (v ?? "").toLocaleLowerCase("tr-TR").replace(/\\s+/g, " ").trim()).join("|")
+      .map(v => (v ?? "").toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim()).join("|")
   )), [periodPositions]);
   const importExistingCount = validImport.filter(r =>
     existingImportKeys.has([r.province, r.position_title, r.branch, r.unit_name]
-      .map(v => v.toLocaleLowerCase("tr-TR").replace(/\\s+/g, " ").trim()).join("|"))
+      .map(v => v.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim()).join("|"))
   ).length;
 
   async function refresh() {
