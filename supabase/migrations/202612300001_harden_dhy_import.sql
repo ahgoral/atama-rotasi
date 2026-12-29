@@ -75,10 +75,10 @@ begin
       select 1
       from public.positions p
       where p.period_id = p_period_id
-        and lower(regexp_replace(trim(p.position_title), '\\s+', ' ', 'g')) = lower(regexp_replace(v_title, '\\s+', ' ', 'g'))
-        and lower(regexp_replace(trim(p.branch), '\\s+', ' ', 'g')) = lower(regexp_replace(v_branch, '\\s+', ' ', 'g'))
-        and lower(regexp_replace(trim(p.province), '\\s+', ' ', 'g')) = lower(regexp_replace(v_province, '\\s+', ' ', 'g'))
-        and lower(regexp_replace(trim(p.unit_name), '\\s+', ' ', 'g')) = lower(regexp_replace(v_unit, '\\s+', ' ', 'g'))
+        and lower(regexp_replace(trim(p.position_title), '\s+', ' ', 'g')) = lower(regexp_replace(v_title, '\s+', ' ', 'g'))
+        and lower(regexp_replace(trim(p.branch), '\s+', ' ', 'g')) = lower(regexp_replace(v_branch, '\s+', ' ', 'g'))
+        and lower(regexp_replace(trim(p.province), '\s+', ' ', 'g')) = lower(regexp_replace(v_province, '\s+', ' ', 'g'))
+        and lower(regexp_replace(trim(p.unit_name), '\s+', ' ', 'g')) = lower(regexp_replace(v_unit, '\s+', ' ', 'g'))
     ) then
       v_skipped := v_skipped + 1;
     else
