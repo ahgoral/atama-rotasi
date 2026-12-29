@@ -85,6 +85,8 @@ export default function ProfilePage() {
         updated_at:new Date().toISOString()
       }).eq("id",user.id);
       if(e) throw e;
+      setInitialBranch(profile.branch);
+      setInitialGender(profile.gender);
       setNotice("Profil bilgileriniz güncellendi.");
     }catch(e){setError(e instanceof Error?e.message:"Profil kaydedilemedi.");}
     finally{setSaving(false);}
