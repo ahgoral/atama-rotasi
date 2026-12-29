@@ -15,9 +15,9 @@ type Demand = { position_id: string; candidate_count: number; top5_count: number
 type Preference = { position_id: string; preference_order: number };
 
 const SCENARIOS = [
-  { label: "Düşük dış talep", coverage: 0.5, description: "Platform adayların yaklaşık %50'sini temsil ediyor varsayımı." },
-  { label: "Orta dış talep", coverage: 0.25, description: "Platform adayların yaklaşık %25'ini temsil ediyor varsayımı." },
-  { label: "Yüksek dış talep", coverage: 0.1, description: "Platform adayların yaklaşık %10'unu temsil ediyor varsayımı." },
+  { label: "Platform kapsamı %50", coverage: 0.5, description: "Platformdaki tercih sayısının toplam ilginin yarısı olduğu varsayılır." },
+  { label: "Platform kapsamı %25", coverage: 0.25, description: "Platformdaki tercih sayısının toplam ilginin dörtte biri olduğu varsayılır." },
+  { label: "Platform kapsamı %10", coverage: 0.1, description: "Platformdaki tercih sayısının toplam ilginin onda biri olduğu varsayılır." },
 ];
 
 export default function ProbabilityCalculatorPage() {
@@ -75,7 +75,7 @@ export default function ProbabilityCalculatorPage() {
       <div style={{ marginTop: 22 }}>
         <span className="eyebrow"><span className="eyebrow-dot" /> Aday paneli</span>
         <h1 style={{ fontFamily: "Manrope, sans-serif", fontSize: "clamp(30px, 5vw, 42px)", marginBottom: 8 }}>Kadro talep yoğunluğu</h1>
-        <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Kaydettiğiniz tercihlerde platform talebinin farklı kapsama varsayımlarında nasıl ölçeklenebileceğini görün.</p>
+        <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Kaydettiğiniz kadrolar için platformdaki tercih sayısının varsayımsal kapsama oranlarına göre nasıl ölçeklenebileceğini görün.</p>
       </div>
       <section className="panel" style={{ padding: 16, marginTop: 18, borderLeft: "4px solid #b0d8b6" }}>
         <strong>Önemli:</strong> Bu ekran yerleşme olasılığı hesaplamaz. Bakanlığın ilan metni, tercihlerin ardından noter huzurunda bilgisayar ortamında kura yapılacağını ve tercihine yerleşemeyenlerin genel kuraya alınacağını belirtir; kura yazılımının ayrıntılı algoritması yayımlanmamıştır. Buradaki veriler yalnızca Atama Rotası kullanıcılarının kadro ilgisini gösterir. Platform dışındaki adayların tercihleri bilinmediği için sonuçlar resmî olasılık veya yerleşme garantisi değildir.
@@ -117,7 +117,7 @@ export default function ProbabilityCalculatorPage() {
                 return <div key={s.label} style={{ border: "1px solid #e4eae4", borderRadius: 10, padding: 13 }}>
                   <div style={{ color: "var(--muted)", fontSize: 12 }}>{s.label}</div>
                   <div style={{ fontSize: 25, fontWeight: 800, marginTop: 4 }}>{estimatedInterest.toLocaleString("tr-TR")}</div>
-                  <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 3 }}>Tahmini ilgi kaydı</div>
+                  <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 3 }}>Varsayımsal toplam ilgi</div>
                   <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 5 }}>Kontenjan başına: {pressure.toFixed(1).replace(".", ",")}</div>
                 </div>;
               })}
