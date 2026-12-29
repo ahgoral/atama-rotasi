@@ -135,6 +135,7 @@ export default function MyPreferencesPage() {
       <div style={{ marginTop: 22 }}>
         <span className="eyebrow"><span className="eyebrow-dot" /> Aday paneli</span>
         <h1 style={{ fontFamily: "Manrope, sans-serif", fontSize: "clamp(30px, 5vw, 42px)", marginBottom: 8 }}>Tercihlerim</h1>
+        <Link href="/talep-istatistikleri" className="text-link" style={{ display: "inline-flex", marginTop: 8 }}>Kadro talep istatistiklerini görüntüle →</Link>
         <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Branşınız: <strong>{branch || "—"}</strong>. Kadroları seçin ve tercih sırasını belirleyin.</p>
       </div>
       {loading && <section className="panel" style={{ padding: 22, marginTop: 20 }}>Tercihler yükleniyor…</section>}
