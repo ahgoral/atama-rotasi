@@ -118,18 +118,11 @@ export default function MyPreferencesPage() {
       const supabase = await getSupabaseBrowserClient();
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError || !user) throw new Error("Oturum süreniz dolmuş. Yeniden giriş yapın.");
-      const { error: deleteError } = await supabase.from("candidate_preferences").delete().eq("candidate_id", user.id).eq("period_id", periodId);
-      if (deleteError) throw deleteError;
-      if (selected.length) {
-        const rows = selected.map((position_id, index) => ({
-          candidate_id: user.id,
-          period_id: periodId,
-          position_id,
-          preference_order: index + 1,
-        }));
-        const { error: insertError } = await supabase.from("candidate_preferences").insert(rows);
-        if (insertError) throw insertError;
-      }
+      const { error: saveError } = await supabase.rpc("save_candidate_preferences", {
+        p_period_id: periodId,
+        p_position_ids: selected,
+      });
+      if (saveError) throw saveError;
       setNotice("Tercih listeniz başarıyla kaydedildi.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Tercihler kaydedilemedi.");
