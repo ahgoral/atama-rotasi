@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function ProfilePage() {
+  const router=useRouter();
   const [profile,setProfile]=useState({phone:"",first_name:"",last_name:"",email:"",branch:"",gender:"male"});
   const [branches,setBranches]=useState<string[]>([]);
   const [initialBranch,setInitialBranch]=useState("");
@@ -20,7 +22,7 @@ export default function ProfilePage() {
         const supabase=await getSupabaseBrowserClient();
         const {data:{user},error:authError}=await supabase.auth.getUser();
         if(authError) throw authError;
-        if(!user) throw new Error("Profilinizi görmek için önce giriş yapmalısınız.");
+        if(!user){ router.replace("/giris"); return; }
 
         // Profil kaydını bağımsız yükle; branş listesi hatası profili engellemesin.
         const {data:p,error:pe}=await supabase
