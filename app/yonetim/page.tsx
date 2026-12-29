@@ -115,6 +115,7 @@ export default function AdminPage() {
   }, [loadData]);
 
   const activePeriod = periods.find(p => p.id === periodId);
+  const publishedPeriodCount = periods.filter(p => p.status === "published" && p.appointment_type === "dhy").length;
   const periodPositions = useMemo(() => positions.filter(p => p.period_id === periodId), [positions, periodId]);
   const filteredPositions = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("tr-TR");
@@ -152,6 +153,7 @@ export default function AdminPage() {
     try {
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(periodForm.slug)) throw new Error("Dönem kodu yalnızca küçük harf, rakam ve tire içermelidir.");
       if (!["draft", "published", "closed"].includes(periodForm.status)) throw new Error("Geçersiz dönem durumu.");
+      if (periodForm.status === "published" && !periodForm.source_url.trim()) throw new Error("Yayına alınan dönem için resmî kaynak adresi zorunludur.");
       if (periodForm.source_url.trim()) {
         try { const url = new URL(periodForm.source_url); if (!["http:", "https:"].includes(url.protocol)) throw new Error(); }
         catch { throw new Error("Resmî kaynak adresi geçerli bir HTTP/HTTPS URL olmalıdır."); }
@@ -232,10 +234,11 @@ export default function AdminPage() {
     {error && <p role="alert" className="admin-alert">{error}</p>}
     {notice && <p role="status" className="admin-notice">{notice}</p>}
     <section className="admin-stats">
-      <div className="panel"><small>Atama dönemleri</small><strong>{periods.length}</strong></div>
+      <div className="panel"><small>Atama dönemleri</small><strong>{periods.length}</strong><small>Yayındaki DHY dönemi: {publishedPeriodCount}</small></div>
       <div className="panel"><small>Toplam kadro</small><strong>{positions.length.toLocaleString("tr-TR")}</strong></div>
       <div className="panel"><small>Seçili dönem kadrosu</small><strong>{periodPositions.length.toLocaleString("tr-TR")}</strong></div>
     </section>
+    {publishedPeriodCount>1&&<p role="alert" className="admin-alert">Birden fazla DHY dönemi yayında. Aday ekranları en son oluşturulan yayındaki dönemi gösterir. Eski dönemi kapatın.</p>}
     {activePeriod&&<section className="admin-stats" aria-label="Seçili dönem veri kontrolü">
       <div className="panel"><small>Mükerrer kayıt şüphesi</small><strong>{dataQuality.duplicates.toLocaleString("tr-TR")}</strong></div>
       <div className="panel"><small>Sıfır kontenjanlı kayıt</small><strong>{dataQuality.zeroQuota.toLocaleString("tr-TR")}</strong></div>
