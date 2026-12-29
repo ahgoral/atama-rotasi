@@ -86,7 +86,7 @@ export default function DemandStatsPage() {
             </select>
           </div>
           <p style={{ color: "var(--muted)", fontSize: 13 }}>{visible.length.toLocaleString("tr-TR")} kadro listeleniyor.</p>
-          <div style={{ overflowX: "auto" }}>
+          <div className="table-scroll" style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 700, fontSize: 14 }}>
               <thead><tr style={{ textAlign: "left", background: "#f5f8f5" }}>
                 {["İl", "Kadro / Unvan", "Birim", "Münhal", "Platform tercihi", "İlk 5 tercihte"].map(h => <th key={h} style={{ padding: 11 }}>{h}</th>)}
