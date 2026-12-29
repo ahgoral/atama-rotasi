@@ -6,6 +6,7 @@ on:
       - rebuild/nextjs-cloudflare
       - feature/dhy-release-batch
       - feature/mobile-responsive-profile-nav
+      - feature/dhy-admin-panel
   pull_request:
     branches:
       - main
