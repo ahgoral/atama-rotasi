@@ -20,17 +20,6 @@ const SCENARIOS = [
   { label: "Yüksek dış talep", coverage: 0.1, description: "Platform adayların yaklaşık %10'unu temsil ediyor varsayımı." },
 ];
 
-function poissonChance(quota: number, lambda: number) {
-  if (quota <= 0) return 0;
-  let term = Math.exp(-lambda);
-  let sum = term;
-  for (let k = 1; k < quota; k++) {
-    term *= lambda / k;
-    sum += term;
-  }
-  return Math.max(0, Math.min(1, sum));
-}
-
 export default function ProbabilityCalculatorPage() {
   const [positions, setPositions] = useState<Position[]>([]);
   const [preferences, setPreferences] = useState<Preference[]>([]);
@@ -85,11 +74,11 @@ export default function ProbabilityCalculatorPage() {
       <Link href="/tercihlerim" className="text-link">← Tercihlerim</Link>
       <div style={{ marginTop: 22 }}>
         <span className="eyebrow"><span className="eyebrow-dot" /> Aday paneli</span>
-        <h1 style={{ fontFamily: "Manrope, sans-serif", fontSize: "clamp(30px, 5vw, 42px)", marginBottom: 8 }}>Yerleşme olasılığı tahmini</h1>
-        <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Kaydettiğiniz tercihler için farklı dış aday talebi varsayımlarını karşılaştırın.</p>
+        <h1 style={{ fontFamily: "Manrope, sans-serif", fontSize: "clamp(30px, 5vw, 42px)", marginBottom: 8 }}>Kadro talep yoğunluğu</h1>
+        <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Kaydettiğiniz tercihlerde platform talebinin farklı kapsama varsayımlarında nasıl ölçeklenebileceğini görün.</p>
       </div>
       <section className="panel" style={{ padding: 16, marginTop: 18, borderLeft: "4px solid #b0d8b6" }}>
-        <strong>Bu bir tahmindir:</strong> Resmî kura algoritmasını veya platform dışındaki adayların gerçek tercihlerini bilmediğimiz için sonuçlar garanti ya da resmî olasılık değildir. Hesap, platform talebini varsayılan kapsama oranıyla ölçekler ve kadro kontenjanına göre yaklaşık bir gösterge üretir. Adayların tercih sıralarının birbirini etkilediği kura turları tam olarak simüle edilmez; bu nedenle yüzdeler gerçek yerleşme ihtimali olarak yorumlanmamalıdır. Az verili kadrolarda oran gösterilmez.
+        <strong>Önemli:</strong> Bu ekran yerleşme olasılığı hesaplamaz. Bakanlığın ilan metni, tercihlerin ardından noter huzurunda bilgisayar ortamında kura yapılacağını ve tercihine yerleşemeyenlerin genel kuraya alınacağını belirtir; kura yazılımının ayrıntılı algoritması yayımlanmamıştır. Buradaki veriler yalnızca Atama Rotası kullanıcılarının kadro ilgisini gösterir. Platform dışındaki adayların tercihleri bilinmediği için sonuçlar resmî olasılık veya yerleşme garantisi değildir.
       </section>
       {loading && <section className="panel" style={{ padding: 20, marginTop: 18 }}>Hesaplama hazırlanıyor…</section>}
       {error && <p role="alert" style={{ color: "#b42318", background: "#fff1f0", padding: 12, borderRadius: 8 }}>{error}</p>}
@@ -123,16 +112,16 @@ export default function ProbabilityCalculatorPage() {
             </div>
             {d && d.top5_count != null ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginTop: 16 }}>
               {SCENARIOS.map(s => {
-                const platformStrongDemand = Math.max(0, d.top5_count! + 0.25 * (d.candidate_count - d.top5_count!));
-                const expectedCompetitors = Math.max(0, platformStrongDemand / s.coverage - 1);
-                const chance = poissonChance(row.quota, expectedCompetitors);
+                const estimatedInterest = Math.ceil(d.candidate_count / s.coverage);
+                const pressure = row.quota > 0 ? estimatedInterest / row.quota : 0;
                 return <div key={s.label} style={{ border: "1px solid #e4eae4", borderRadius: 10, padding: 13 }}>
                   <div style={{ color: "var(--muted)", fontSize: 12 }}>{s.label}</div>
-                  <div style={{ fontSize: 25, fontWeight: 800, marginTop: 4 }}>%{(chance * 100).toFixed(1).replace(".", ",")}</div>
-                  <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 5 }}>Yaklaşık gösterge</div>
+                  <div style={{ fontSize: 25, fontWeight: 800, marginTop: 4 }}>{estimatedInterest.toLocaleString("tr-TR")}</div>
+                  <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 3 }}>Tahmini ilgi kaydı</div>
+                  <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 5 }}>Kontenjan başına: {pressure.toFixed(1).replace(".", ",")}</div>
                 </div>;
               })}
-            </div> : <p style={{ marginTop: 14, color: "var(--muted)", fontSize: 13 }}>Bu kadroda güvenilir bir tahmin göstermek için yeterli anonim talep verisi henüz oluşmadı. En az 3 aday eşiği karşılanmalı.</p>}
+            </div> : <p style={{ marginTop: 14, color: "var(--muted)", fontSize: 13 }}>Bu kadro için anonim gösterim eşiği henüz karşılanmadı. En az 3 adayın verisi oluştuğunda talep göstergesi görüntülenir.</p>}
           </section>;
         })}
       </>}
