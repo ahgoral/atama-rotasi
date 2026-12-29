@@ -44,7 +44,7 @@ export default function MyPreferencesPage() {
         }
         const [{ data: profile, error: profileError }, { data: period, error: periodError }] = await Promise.all([
           supabase.from("candidate_profiles").select("branch, gender").eq("id", user.id).single(),
-          supabase.from("appointment_periods").select("id").eq("slug", "132-donem-dhy-2026").single(),
+          supabase.from("appointment_periods").select("id,title").eq("appointment_type", "dhy").eq("status", "published").order("created_at", { ascending: false }).limit(1).maybeSingle(),
         ]);
         if (profileError) throw profileError;
         if (periodError) throw periodError;
