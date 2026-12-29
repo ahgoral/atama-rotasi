@@ -241,3 +241,61 @@ button, a.header-cta, .action-button { min-height: 42px; }
   .table-scroll tbody tr { grid-template-columns: minmax(0, 1fr); }
   .table-scroll tbody td:last-child { grid-column: 1; }
 }
+
+
+/* DHY administration workspace */
+.admin-page { min-width: 0; }
+.admin-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+.admin-stats .panel { padding: 17px 19px; }
+.admin-stats small { display: block; color: var(--muted); font-size: 12px; font-weight: 700; }
+.admin-stats strong { display: block; margin-top: 7px; font-family: Manrope, sans-serif; font-size: 26px; }
+.admin-section { padding: 22px; margin-top: 18px; overflow: visible; }
+.admin-section-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 18px; }
+.admin-section-head h2 { margin: 0; font-family: Manrope, sans-serif; font-size: 20px; }
+.admin-section-head p { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 6px 0 0; }
+.admin-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.admin-form-actions, .admin-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin-form-actions { grid-column: 1 / -1; margin-top: 3px; }
+.admin-secondary, .admin-danger { min-height: 40px; padding: 9px 12px; border: 1px solid #dce5df; border-radius: 8px; background: white; color: var(--ink); font-size: 12px; font-weight: 800; cursor: pointer; }
+.admin-danger { color: #a52b25; border-color: #f0d4d1; }
+.admin-period-list { display: grid; gap: 8px; margin-top: 20px; }
+.admin-period-list > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px; border: 1px solid #edf1ef; border-radius: 9px; }
+.admin-period-list strong, .admin-period-list small { display: block; }
+.admin-period-list strong { font-size: 13px; }
+.admin-period-list small { color: var(--muted); margin-top: 4px; font-size: 11px; }
+.admin-hint { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.admin-editor { padding: 17px; margin: 18px 0; border: 1px solid #cfe4da; border-radius: 11px; background: #f8fbf9; }
+.admin-editor h3 { margin: 0 0 15px; font-size: 16px; }
+.admin-position-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 18px 0 10px; color: var(--muted); font-size: 12px; }
+.admin-table { overflow-x: auto; }
+.admin-table table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 12px; }
+.admin-table th { padding: 11px 9px; text-align: left; background: #f4f8f5; color: #536875; white-space: nowrap; }
+.admin-table td { padding: 11px 9px; border-top: 1px solid #edf0ed; vertical-align: top; }
+.admin-table td small { display: block; color: var(--muted); margin-top: 4px; }
+.admin-import-summary { display: flex; flex-wrap: wrap; gap: 18px; margin: 12px 0; color: var(--muted); font-size: 12px; }
+.admin-alert, .admin-notice { padding: 12px 14px; border-radius: 9px; font-size: 13px; line-height: 1.5; }
+.admin-alert { color: #a52b25; background: #fff1f0; }
+.admin-notice { color: #246b45; background: #edf8f1; }
+@media (max-width: 700px) {
+  .admin-section { padding: 16px; }
+  .admin-stats { grid-template-columns: 1fr; gap: 8px; }
+  .admin-stats .panel { padding: 13px 15px; }
+  .admin-stats strong { font-size: 22px; }
+  .admin-section-head { align-items: flex-start; flex-direction: column; }
+  .admin-section-head > button { width: 100%; }
+  .admin-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-form-grid > label { grid-column: 1 / -1 !important; }
+  .admin-form-actions { flex-direction: column; align-items: stretch; }
+  .admin-form-actions button { width: 100%; }
+  .admin-period-list > div { align-items: flex-start; }
+  .admin-position-tools { align-items: stretch; flex-direction: column; }
+  .admin-position-tools input { max-width: none !important; }
+}
+/* On mobile, give long unit names the full card width and keep the
+   branch/unvan field visually secondary. */
+@media (max-width: 700px) {
+  .table-scroll.table-preferences tbody tr { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); }
+  .table-scroll.table-preferences tbody tr td:nth-child(3) { grid-column: 1 / -1; }
+  .table-scroll.table-preferences tbody tr td:nth-child(2) { min-width: 0; }
+  .table-scroll.table-preferences tbody tr td:nth-child(3) { overflow-wrap: anywhere; }
+}
