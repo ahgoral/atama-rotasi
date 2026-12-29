@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -16,6 +17,7 @@ type Position = {
 };
 
 export default function MyPreferencesPage() {
+  const router = useRouter();
   const [positions, setPositions] = useState<Position[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [savedSelection, setSavedSelection] = useState<string[]>([]);
@@ -24,6 +26,7 @@ export default function MyPreferencesPage() {
   const [periodId, setPeriodId] = useState("");
   const [search, setSearch] = useState("");
   const [province, setProvince] = useState("");
+  const [sortBy, setSortBy] = useState<"province" | "quota_desc" | "quota_asc" | "unit">("province");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -35,21 +38,33 @@ export default function MyPreferencesPage() {
       try {
         const supabase = await getSupabaseBrowserClient();
         const { data: { user }, error: authError } = await supabase.auth.getUser();
-        if (authError || !user) throw new Error("Tercihlerinizi görmek için önce giriş yapın.");
+        if (authError || !user) {
+          router.replace("/giris");
+          return;
+        }
         const [{ data: profile, error: profileError }, { data: period, error: periodError }] = await Promise.all([
           supabase.from("candidate_profiles").select("branch, gender").eq("id", user.id).single(),
           supabase.from("appointment_periods").select("id").eq("slug", "132-donem-dhy-2026").single(),
         ]);
         if (profileError) throw profileError;
         if (periodError) throw periodError;
-        const { data: rows, error: positionsError } = await supabase
-          .from("positions")
-          .select("id, position_title, province, branch, unit_name, quota, requirements, details")
-          .eq("period_id", period.id)
-          .eq("branch", profile.branch)
-          .order("province", { ascending: true })
-          .limit(5000);
-        if (positionsError) throw positionsError;
+        // Supabase REST yanıt limiti 1.000 satır olabilir. Tüm kadroları
+        // eksiksiz alabilmek için sayfalı yükleme yap.
+        const pageSize = 1000;
+        const allRows: Position[] = [];
+        for (let offset = 0; ; offset += pageSize) {
+          const { data: page, error: positionsError } = await supabase
+            .from("positions")
+            .select("id, position_title, province, branch, unit_name, quota, requirements, details")
+            .eq("period_id", period.id)
+            .eq("branch", profile.branch)
+            .order("province", { ascending: true })
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (positionsError) throw positionsError;
+          allRows.push(...((page ?? []) as Position[]));
+          if (!page || page.length < pageSize) break;
+        }
         const { data: saved, error: savedError } = await supabase
           .from("candidate_preferences")
           .select("position_id, preference_order")
@@ -61,7 +76,7 @@ export default function MyPreferencesPage() {
         setBranch(profile.branch);
         setGender(profile.gender);
         setPeriodId(period.id);
-        setPositions((rows ?? []) as Position[]);
+        setPositions(allRows);
         const savedIds = (saved ?? []).map((row) => row.position_id);
         setSelected(savedIds);
         setSavedSelection(savedIds);
@@ -78,13 +93,19 @@ export default function MyPreferencesPage() {
   const provinces = useMemo(() => [...new Set(positions.map((p) => p.province).filter((v): v is string => Boolean(v)))].sort((a,b)=>a.localeCompare(b,"tr")), [positions]);
   const visible = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("tr-TR");
-    return positions.filter((p) => {
+    const filtered = positions.filter((p) => {
       if (province && p.province !== province) return false;
       if (p.details?.gender_restriction === "male" && gender !== "male") return false;
       if (!term) return true;
       return [p.position_title, p.province, p.unit_name, p.requirements].some((v) => v?.toLocaleLowerCase("tr-TR").includes(term));
     });
-  }, [positions, province, search, gender]);
+    return filtered.sort((a, b) => {
+      if (sortBy === "quota_desc") return b.quota - a.quota || (a.province ?? "").localeCompare(b.province ?? "", "tr");
+      if (sortBy === "quota_asc") return a.quota - b.quota || (a.province ?? "").localeCompare(b.province ?? "", "tr");
+      if (sortBy === "unit") return (a.unit_name ?? "").localeCompare(b.unit_name ?? "", "tr");
+      return (a.province ?? "").localeCompare(b.province ?? "", "tr") || a.position_title.localeCompare(b.position_title, "tr");
+    });
+  }, [positions, province, search, gender, sortBy]);
   const chosen = selected.map((id) => positions.find((p) => p.id === id)).filter((p): p is Position => Boolean(p));
   const isDirty = selected.length !== savedSelection.length || selected.some((id, index) => id !== savedSelection[index]);
 
@@ -119,6 +140,14 @@ export default function MyPreferencesPage() {
     setSelected(next);
     setNotice("");
   }
+
+  function clearAll() {
+    if (selected.length === 0) return;
+    if (!window.confirm("Tercih listenizdeki tüm kadrolar çıkarılsın mı? Kaydedilmiş listeniz, değişiklikleri kaydedene kadar korunur.")) return;
+    setSelected([]);
+    setNotice("");
+  }
+
 
   async function save() {
     if (selected.length > 10) {
@@ -180,24 +209,33 @@ export default function MyPreferencesPage() {
               </div>
             </li>)}
           </ol>
-          <button type="button" disabled={saving || !isDirty} onClick={save} className="primary-action">{saving ? "Kaydediliyor…" : "Tercihlerimi kaydet"}</button>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+            <button type="button" disabled={saving || !isDirty} onClick={save} className="primary-action">{saving ? "Kaydediliyor…" : "Tercihlerimi kaydet"}</button>
+            <button type="button" disabled={saving || selected.length === 0} onClick={clearAll} style={{ minHeight: 42, padding: "10px 14px", border: "1px solid #dce5df", borderRadius: 9, background: "white", color: "#9b2c2c", fontWeight: 700, cursor: "pointer" }}>Tüm tercihleri temizle</button>
+          </div>
           {notice && <p style={{ color: "#246b45", fontWeight: 700 }}>{notice}</p>}
         </section>
         <section className="panel" style={{ padding: 20, marginTop: 18 }}>
           <h2 style={{ marginTop: 0, fontSize: 20 }}>Kadro seç</h2>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
             <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Kadro veya hastane ara" style={{ flex: "2 1 220px", padding: 11, border: "1px solid #dce4dd", borderRadius: 8 }}/>
-            <select value={province} onChange={e=>setProvince(e.target.value)} style={{ flex: "1 1 170px", padding: 11, border: "1px solid #dce4dd", borderRadius: 8, background: "white" }}>
+            <select value={province} onChange={e=>setProvince(e.target.value)} style={{ flex: "1 1 150px", padding: 11, border: "1px solid #dce4dd", borderRadius: 8, background: "white" }}>
               <option value="">Tüm iller</option>{provinces.map(p=><option key={p}>{p}</option>)}
             </select>
+            <select value={sortBy} onChange={e=>setSortBy(e.target.value as typeof sortBy)} aria-label="Kadroları sırala" style={{ flex: "1 1 180px", padding: 11, border: "1px solid #dce4dd", borderRadius: 8, background: "white" }}>
+              <option value="province">İle göre sırala</option>
+              <option value="quota_desc">Kontenjan: çoktan aza</option>
+              <option value="quota_asc">Kontenjan: azdan çoğa</option>
+              <option value="unit">Kuruma göre sırala</option>
+            </select>
           </div>
-          <p style={{ color: "var(--muted)", fontSize: 13 }}>{visible.length.toLocaleString("tr-TR")} uygun kadro listeleniyor. Cinsiyet kısıtlaması olan kadrolar filtrelenir.</p>
+          <p style={{ color: "var(--muted)", fontSize: 13 }}>{visible.length.toLocaleString("tr-TR")} uygun kadro listeleniyor. Toplam {positions.length.toLocaleString("tr-TR")} branş kadrosu içinden filtreleme yapılıyor.</p>
           <div className="table-scroll table-preferences" style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 650, fontSize: 14 }}>
               <thead><tr style={{ textAlign: "left", background: "#f5f8f5" }}>{["İl","Kadro / Unvan","Birim","Münhal",""].map(h=><th key={h} style={{ padding: 11 }}>{h}</th>)}</tr></thead>
               <tbody>{visible.map(p=><tr key={p.id}>
                 <td style={{ padding: 10, borderTop: "1px solid #edf0ed" }}>{p.province}</td>
-                <td style={{ padding: 10, borderTop: "1px solid #edf0ed" }}>{p.position_title}</td>
+                <td style={{ padding: 10, borderTop: "1px solid #edf0ed" }}>{p.position_title}{p.requirements && <small style={{ display: "block", color: "var(--muted)", marginTop: 4 }}>{p.requirements}</small>}</td>
                 <td style={{ padding: 10, borderTop: "1px solid #edf0ed" }}>{p.unit_name}</td>
                 <td style={{ padding: 10, borderTop: "1px solid #edf0ed", textAlign: "center" }}>{p.quota}</td>
                 <td style={{ padding: 10, borderTop: "1px solid #edf0ed" }}>
