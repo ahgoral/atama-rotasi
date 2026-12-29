@@ -14,39 +14,51 @@ const labelStyle = { display: "grid", gap: 6, color: "#344b55", fontSize: 12, fo
 type ImportRow = { line: number; province: string; position_title: string; branch: string; unit_name: string; quota: number; requirements: string; details: Record<string, string | number | boolean>; source_reference: string; errors: string[] };
 
 function parseImport(raw: string): ImportRow[] {
+  const expectedHeaders = ["İL ADI", "UNVAN", "BRANŞ", "BİRİM ADI", "MÜNHAL SAYISI", "AÇIKLAMA"];
+  const normalizeHeader = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleUpperCase("tr-TR");
+  const lines = raw.split(/\\r?\\n/).map((line, index) => ({ line, number: index + 1 }))
+    .filter(item => item.line.trim().length > 0);
+  if (!lines.length) return [];
+  const firstCells = lines[0].line.split("\\t");
+  const hasHeader = firstCells.length === expectedHeaders.length
+    && firstCells.every((value, index) => normalizeHeader(value) === expectedHeaders[index]);
+  const dataLines = hasHeader ? lines.slice(1) : lines;
   const seen = new Set<string>();
-  return raw.split(/\r?\n/).map((line, index) => ({ line: line.trimEnd(), number: index + 1 }))
-    .filter(item => item.line.trim().length > 0)
-    .map(({ line, number }) => {
-      const c = line.split("\t");
-      const description = (c[5] ?? "").trim();
-      const quotaText = (c[4] ?? "").trim().replace(/\./g, "").replace(",", ".");
-      const quota = quotaText ? Number(quotaText) : Number.NaN;
-      const province = (c[0] ?? "").trim();
-      const position_title = (c[1] ?? "").trim();
-      const branch = (c[2] ?? "").trim();
-      const unit_name = (c[3] ?? "").trim();
-      const details: Record<string, string | number | boolean> = {};
-      const errors: string[] = [];
-      const population = description.match(/ASM\s*Nüfus\s*Ortalama\s*:\s*([\d.,]+)/i);
-      const group = description.match(/AHB\s*GRUBU\s*:\s*([^,]+)/i);
-      const asc = description.match(/SÖZLEŞMELİ\s*ASÇ\s*DURUMU\s*\(VAR\s*\/\s*YOK\)\s*:\s*([^,]+)/i);
-      const unitType = description.match(/AHB\s*BİRİM\s*TÜRÜ\s*:\s*([^,]+)/i);
-      if (population) details.asm_population_average = Number(population[1].replace(/\./g, "").replace(",", "."));
-      if (group) details.ahb_group = group[1].trim();
-      if (asc) details.contracted_asc = /var/i.test(asc[1].trim());
-      if (unitType) details.ahb_unit_type = unitType[1].trim();
-      if (/sadece\s erkek/i.test(description)) details.gender_restriction = "male";
-      if (!province) errors.push("İl eksik");
-      if (!position_title) errors.push("Unvan eksik");
-      if (!branch) errors.push("Branş eksik");
-      if (!unit_name) errors.push("Birim adı eksik");
-      if (!quotaText || !Number.isSafeInteger(quota) || quota < 0) errors.push("Münhal sayısı geçersiz");
-      const key = [province, position_title, branch, unit_name].map(v => v.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim()).join("|");
-      if (province && position_title && branch && unit_name && seen.has(key)) errors.push("Dosyada mükerrer satır");
-      if (key && province && position_title && branch && unit_name) seen.add(key);
-      return { line: number, province, position_title, branch, unit_name, quota, requirements: description, details, source_reference: "", errors };
-    });
+
+  return dataLines.map(({ line, number }) => {
+    const c = line.split("\\t");
+    const province = (c[0] ?? "").trim();
+    const position_title = (c[1] ?? "").trim();
+    const branch = (c[2] ?? "").trim();
+    const unit_name = (c[3] ?? "").trim();
+    const description = (c[5] ?? "").trim();
+    const quotaText = (c[4] ?? "").trim().replace(/\\./g, "").replace(",", ".");
+    const quota = quotaText ? Number(quotaText) : Number.NaN;
+    const details: Record<string, string | number | boolean> = {};
+    const errors: string[] = [];
+    if (c.length !== expectedHeaders.length) errors.push(`6 sütun bekleniyor; ${c.length} sütun bulundu`);
+    if (!province) errors.push("İl eksik");
+    if (!position_title) errors.push("Unvan eksik");
+    if (!branch) errors.push("Branş eksik");
+    if (!unit_name) errors.push("Birim adı eksik");
+    if (!quotaText || !Number.isSafeInteger(quota) || quota < 0) errors.push("Münhal sayısı geçersiz");
+
+    const population = description.match(/ASM\\s*Nüfus\\s*Ortalama\\s*:\\s*([\\d.,]+)/i);
+    const group = description.match(/AHB\\s*GRUBU\\s*:\\s*([^,]+)/i);
+    const asc = description.match(/SÖZLEŞMELİ\\s*ASÇ\\s*DURUMU\\s*\\(VAR\\s*\\/\\s*YOK\\)\\s*:\\s*([^,]+)/i);
+    const unitType = description.match(/AHB\\s*BİRİM\\s*TÜRÜ\\s*:\\s*([^,]+)/i);
+    if (population) details.asm_population_average = Number(population[1].replace(/\\./g, "").replace(",", "."));
+    if (group) details.ahb_group = group[1].trim();
+    if (asc) details.contracted_asc = /var/i.test(asc[1].trim());
+    if (unitType) details.ahb_unit_type = unitType[1].trim();
+    if (/sadece\\s+erkek/i.test(description)) details.gender_restriction = "male";
+
+    const key = [province, position_title, branch, unit_name]
+      .map(v => v.toLocaleLowerCase("tr-TR").replace(/\\s+/g, " ").trim()).join("|");
+    if (province && position_title && branch && unit_name && seen.has(key)) errors.push("Dosyada mükerrer satır");
+    if (province && position_title && branch && unit_name) seen.add(key);
+    return { line: number, province, position_title, branch, unit_name, quota, requirements: description, details, source_reference: "", errors };
+  });
 }
 
 export default function AdminPage() {
@@ -143,6 +155,15 @@ export default function AdminPage() {
   const invalidImport = parsedImport.length - validImport.length;
   const importSourceValid = /^https?:\/\/[^\s]+$/i.test(importSource.trim());
   const importTooLarge = parsedImport.length > 5000;
+  const importQuotaTotal = validImport.reduce((total, row) => total + row.quota, 0);
+  const existingImportKeys = useMemo(() => new Set(periodPositions.map(p =>
+    [p.province, p.position_title, p.branch, p.unit_name]
+      .map(v => (v ?? "").toLocaleLowerCase("tr-TR").replace(/\\s+/g, " ").trim()).join("|")
+  )), [periodPositions]);
+  const importExistingCount = validImport.filter(r =>
+    existingImportKeys.has([r.province, r.position_title, r.branch, r.unit_name]
+      .map(v => v.toLocaleLowerCase("tr-TR").replace(/\\s+/g, " ").trim()).join("|"))
+  ).length;
 
   async function refresh() {
     const supabase = await getSupabaseBrowserClient();
@@ -283,10 +304,10 @@ export default function AdminPage() {
     </section>
 
     <section className="panel admin-section">
-      <div className="admin-section-head"><div><h2>Excel'den kadro aktarımı</h2><p>Excel satırlarını başlık hariç kopyalayıp yapıştırın. Önizleme ve doğrulama tamamlanmadan aktarım yapılmaz.</p></div></div>
+      <div className="admin-section-head"><div><h2>Excel'den kadro aktarımı</h2><p>Bakanlığın Excel dosyasındaki altı sütunu, başlık satırı dâhil veya hariç olacak şekilde kopyalayıp yapıştırın. Aktarım öncesinde tüm satırlar doğrulanır.</p></div></div>
       <label style={{...labelStyle,maxWidth:650}}>Veri kaynağı<input value={importSource} onChange={e=>setImportSource(e.target.value)} style={fieldStyle}/></label>
-      <label style={{...labelStyle,marginTop:14}}>Excel satırları (sekme ayrımlı)<textarea rows={8} value={rawImport} onChange={e=>setRawImport(e.target.value)} placeholder="İl | Unvan | Branş | Birim adı | Münhal | Açıklama" style={{...fieldStyle,fontFamily:"monospace"}}/></label>
-      <div className="admin-import-summary"><span>Okunan: <strong>{parsedImport.length}</strong></span><span>Geçerli: <strong>{validImport.length}</strong></span><span>Hatalı: <strong>{invalidImport}</strong></span></div>
+      <label style={{...labelStyle,marginTop:14}}>Excel satırları (sekme ayrımlı)<textarea rows={8} value={rawImport} onChange={e=>setRawImport(e.target.value)} placeholder="İL ADI | UNVAN | BRANŞ | BİRİM ADI | MÜNHAL SAYISI | AÇIKLAMA" style={{...fieldStyle,fontFamily:"monospace"}}/></label>
+      <div className="admin-import-summary"><span>Okunan: <strong>{parsedImport.length}</strong></span><span>Geçerli: <strong>{validImport.length}</strong></span><span>Hatalı: <strong>{invalidImport}</strong></span><span>Toplam münhal: <strong>{importQuotaTotal.toLocaleString("tr-TR")}</strong></span><span>Mevcut kayıt: <strong>{importExistingCount}</strong></span></div>
       {!importSourceValid&&<p className="admin-alert">Kaynak adresi http:// veya https:// ile başlayan geçerli bir URL olmalıdır.</p>}
       {importTooLarge&&<p className="admin-alert">Tek aktarımda en fazla 5.000 satır kabul edilir. Dosyayı parçalara ayırın.</p>}
       {invalidImport>0&&<div className="admin-alert"><strong>Satır kontrolü:</strong><ul style={{margin:"8px 0 0",paddingLeft:20}}>{parsedImport.filter(r=>r.errors.length>0).slice(0,8).map(r=><li key={r.line}>Satır {r.line}: {r.errors.join(", ")}</li>)}</ul>{invalidImport>8&&<small>İlk 8 hatalı satır gösteriliyor.</small>}</div>}
