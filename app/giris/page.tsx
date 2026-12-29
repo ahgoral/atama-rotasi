@@ -116,8 +116,11 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: normalized, turnstileToken }),
       });
-      const result = await response.json() as { exists?: boolean; error?: string };
-      if (!response.ok) throw new Error(result.error || "Telefon numarası kontrol edilemedi.");
+      const result = await response.json() as { exists?: boolean; error?: string; missingSettings?: string[] };
+      if (!response.ok) {
+        const details = result.missingSettings?.length ? ` Eksik Cloudflare ayarı: ${result.missingSettings.join(", ")}.` : "";
+        throw new Error((result.error || "Telefon numarası kontrol edilemedi.") + details);
+      }
       setPhone(normalized);
       setTurnstileToken("");
       setStep(result.exists ? "login" : "otp");
