@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - rebuild/nextjs-cloudflare
+      - feature/dhy-release-batch
   pull_request:
     branches:
       - main
