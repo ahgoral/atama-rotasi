@@ -149,11 +149,17 @@ export default function MyPreferencesPage() {
   return (
     <main className="container" style={{ paddingTop: 36, paddingBottom: 80 }}>
       <Link href="/rehberler/dhy-tercih" className="text-link">← DHY kadrolarına dön</Link>
+      <nav className="profile-subnav" aria-label="Profil menüsü">
+        <Link href="/tercihlerim" className="active" aria-current="page">Tercihlerim <span aria-hidden="true">✓</span></Link>
+        <Link href="/profil">Üyelik Bilgilerim <span aria-hidden="true">→</span></Link>
+      </nav>
       <div style={{ marginTop: 22 }}>
         <span className="eyebrow"><span className="eyebrow-dot" /> Aday paneli</span>
         <h1 style={{ fontFamily: "Manrope, sans-serif", fontSize: "clamp(30px, 5vw, 42px)", marginBottom: 8 }}>Tercihlerim</h1>
-        <Link href="/talep-istatistikleri" className="text-link" style={{ display: "inline-flex", marginTop: 8 }}>Kadro talep istatistiklerini görüntüle →</Link>
-        <div style={{ marginTop: 8 }}><Link href="/olasilik-hesaplama" className="text-link">Kadro talep yoğunluğunu görüntüle →</Link></div>
+        <div className="insight-actions">
+          <Link href="/talep-istatistikleri" className="insight-button"><span>Kadro talep istatistiklerini görüntüle</span><span aria-hidden="true">→</span></Link>
+          <Link href="/olasilik-hesaplama" className="insight-button"><span>Kadro talep yoğunluğunu görüntüle</span><span aria-hidden="true">→</span></Link>
+        </div>
         <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Branşınız: <strong>{branch || "—"}</strong>. Kadroları seçin ve tercih sırasını belirleyin.</p>
       </div>
       {loading && <section className="panel" style={{ padding: 22, marginTop: 20 }}>Tercihler yükleniyor…</section>}
@@ -174,7 +180,7 @@ export default function MyPreferencesPage() {
               </div>
             </li>)}
           </ol>
-          <button type="button" disabled={saving || !isDirty} onClick={save} className="header-cta" style={{ border: 0, padding: "12px 18px", cursor: "pointer" }}>{saving ? "Kaydediliyor…" : "Tercihlerimi kaydet"}</button>
+          <button type="button" disabled={saving || !isDirty} onClick={save} className="primary-action">{saving ? "Kaydediliyor…" : "Tercihlerimi kaydet"}</button>
           {notice && <p style={{ color: "#246b45", fontWeight: 700 }}>{notice}</p>}
         </section>
         <section className="panel" style={{ padding: 20, marginTop: 18 }}>
@@ -186,7 +192,7 @@ export default function MyPreferencesPage() {
             </select>
           </div>
           <p style={{ color: "var(--muted)", fontSize: 13 }}>{visible.length.toLocaleString("tr-TR")} uygun kadro listeleniyor. Cinsiyet kısıtlaması olan kadrolar filtrelenir.</p>
-          <div style={{ overflowX: "auto" }}>
+          <div className="table-scroll" style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 650, fontSize: 14 }}>
               <thead><tr style={{ textAlign: "left", background: "#f5f8f5" }}>{["İl","Kadro / Unvan","Birim","Münhal",""].map(h=><th key={h} style={{ padding: 11 }}>{h}</th>)}</tr></thead>
               <tbody>{visible.map(p=><tr key={p.id}>
