@@ -46,12 +46,20 @@ export default function ProfilePage() {
             .eq("slug","132-donem-dhy-2026")
             .maybeSingle();
           if(period){
-            const {data:b}=await supabase
-              .from("positions")
-              .select("branch")
-              .eq("period_id",period.id)
-              .limit(5000);
-            const options=[...new Set((b??[]).map(x=>x.branch).filter((x):x is string=>Boolean(x?.trim())))].sort((a,c)=>a.localeCompare(c,"tr"));
+            const branchRows:{branch:string|null}[]=[];
+            const pageSize=1000;
+            for(let offset=0;;offset+=pageSize){
+              const {data:b,error:branchError}=await supabase
+                .from("positions")
+                .select("branch")
+                .eq("period_id",period.id)
+                .order("id",{ascending:true})
+                .range(offset,offset+pageSize-1);
+              if(branchError) throw branchError;
+              branchRows.push(...(b??[]));
+              if(!b||b.length<pageSize) break;
+            }
+            const options=[...new Set(branchRows.map(x=>x.branch).filter((x):x is string=>Boolean(x?.trim())))].sort((a,c)=>a.localeCompare(c,"tr"));
             if(active) setBranches(options);
           }
         }catch{
