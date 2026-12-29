@@ -85,7 +85,12 @@ export default function MyPreferencesPage() {
   const chosen = selected.map((id) => positions.find((p) => p.id === id)).filter((p): p is Position => Boolean(p));
 
   function add(id: string) {
-    if (!selected.includes(id)) setSelected((prev) => [...prev, id]);
+    if (selected.includes(id)) return;
+    if (selected.length >= 10) {
+      setNotice("En fazla 10 tercih ekleyebilirsiniz.");
+      return;
+    }
+    setSelected((prev) => [...prev, id]);
     setNotice("");
   }
   function remove(id: string) {
@@ -102,6 +107,10 @@ export default function MyPreferencesPage() {
   }
 
   async function save() {
+    if (selected.length > 10) {
+      setError("En fazla 10 tercih kaydedebilirsiniz.");
+      return;
+    }
     setSaving(true);
     setError("");
     setNotice("");
@@ -143,7 +152,8 @@ export default function MyPreferencesPage() {
       {error && <p role="alert" style={{ color: "#b42318", background: "#fff1f0", padding: 12, borderRadius: 8 }}>{error}</p>}
       {!loading && !error && <>
         <section className="panel" style={{ padding: 20, marginTop: 20 }}>
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>Tercih sıranız ({chosen.length})</h2>
+          <h2 style={{ marginTop: 0, fontSize: 20 }}>Tercih sıranız ({chosen.length}/10)</h2>
+          <p style={{ color: "var(--muted)", fontSize: 13, marginTop: -6 }}>132. dönem DHY ilanına göre en fazla 10 tercih yapabilirsiniz.</p>
           {chosen.length === 0 && <p style={{ color: "var(--muted)" }}>Henüz tercih eklemediniz. Aşağıdaki kadrolardan seçim yapın.</p>}
           <ol style={{ paddingLeft: 24 }}>
             {chosen.map((p, index) => <li key={p.id} style={{ padding: "9px 0", borderBottom: "1px solid #edf0ed" }}>
@@ -176,7 +186,7 @@ export default function MyPreferencesPage() {
                 <td style={{ padding: 10, borderTop: "1px solid #edf0ed" }}>{p.unit_name}</td>
                 <td style={{ padding: 10, borderTop: "1px solid #edf0ed", textAlign: "center" }}>{p.quota}</td>
                 <td style={{ padding: 10, borderTop: "1px solid #edf0ed" }}>
-                  <button type="button" disabled={selected.includes(p.id)} onClick={()=>add(p.id)}>{selected.includes(p.id) ? "Eklendi" : "Tercihe ekle"}</button>
+                  <button type="button" disabled={selected.includes(p.id) || selected.length >= 10} onClick={()=>add(p.id)}>{selected.includes(p.id) ? "Eklendi" : selected.length >= 10 ? "Tercih sınırı doldu" : "Tercihe ekle"}</button>
                 </td>
               </tr>)}
               {visible.length===0 && <tr><td colSpan={5} style={{ padding: 20, textAlign: "center" }}>Uygun kadro bulunamadı.</td></tr>}</tbody>
