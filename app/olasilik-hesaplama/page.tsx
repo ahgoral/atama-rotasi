@@ -89,7 +89,7 @@ export default function ProbabilityCalculatorPage() {
         <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Kaydettiğiniz tercihler için farklı dış aday talebi varsayımlarını karşılaştırın.</p>
       </div>
       <section className="panel" style={{ padding: 16, marginTop: 18, borderLeft: "4px solid #b0d8b6" }}>
-        <strong>Bu bir tahmindir:</strong> Resmî kura algoritmasını veya platform dışındaki adayların gerçek tercihlerini bilmediğimiz için sonuçlar garanti ya da resmî olasılık değildir. Hesap, platform talebini varsayılan kapsama oranıyla ölçekler ve kadro kontenjanına göre yaklaşık bir gösterge üretir. Az verili kadrolarda oran gösterilmez.
+        <strong>Bu bir tahmindir:</strong> Resmî kura algoritmasını veya platform dışındaki adayların gerçek tercihlerini bilmediğimiz için sonuçlar garanti ya da resmî olasılık değildir. Hesap, platform talebini varsayılan kapsama oranıyla ölçekler ve kadro kontenjanına göre yaklaşık bir gösterge üretir. Adayların tercih sıralarının birbirini etkilediği kura turları tam olarak simüle edilmez; bu nedenle yüzdeler gerçek yerleşme ihtimali olarak yorumlanmamalıdır. Az verili kadrolarda oran gösterilmez.
       </section>
       {loading && <section className="panel" style={{ padding: 20, marginTop: 18 }}>Hesaplama hazırlanıyor…</section>}
       {error && <p role="alert" style={{ color: "#b42318", background: "#fff1f0", padding: 12, borderRadius: 8 }}>{error}</p>}
