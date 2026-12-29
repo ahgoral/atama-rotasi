@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Period = { id: string; title: string; slug: string; appointment_type: string; description: string | null; status: string; source_url: string | null };
@@ -31,7 +31,6 @@ function parseImport(raw: string) {
 }
 
 export default function AdminPage() {
-  const [ready, setReady] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -75,7 +74,7 @@ export default function AdminPage() {
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : "Yönetim paneli yüklenemedi.");
       } finally {
-        if (active) { setLoading(false); setReady(true); }
+        if (active) { setLoading(false); }
       }
     })();
     return () => { active = false; };
@@ -96,7 +95,7 @@ export default function AdminPage() {
     const supabase = await getSupabaseBrowserClient();
     await loadData(supabase);
   }
-  async function savePeriod(e: React.FormEvent) {
+  async function savePeriod(e: FormEvent) {
     e.preventDefault(); setSaving(true); setError(""); setNotice("");
     try {
       const supabase = await getSupabaseBrowserClient();
