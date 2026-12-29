@@ -55,8 +55,8 @@ export default function AdminPage() {
     if (re) throw re;
     setPeriods((p ?? []) as Period[]);
     setPositions((rows ?? []) as Position[]);
-    if (!periodId && p?.length) setPeriodId(p[0].id);
-  }, [periodId]);
+    if (p?.length) setPeriodId(current => current || p[0].id);
+  }, []);
 
   useEffect(() => {
     let active = true;
