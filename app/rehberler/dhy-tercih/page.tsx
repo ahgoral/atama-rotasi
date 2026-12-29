@@ -42,18 +42,27 @@ export default function DhyTercihPage() {
         if (periodError) throw periodError;
         if (!period) throw new Error("132. Dönem DHY kaydı bulunamadı.");
 
-        const { data, error: positionsError } = await supabase
-          .from("positions")
-          .select("id, position_title, province, branch, unit_name, quota, requirements, details")
-          .eq("period_id", period.id)
-          .order("province", { ascending: true })
-          .order("branch", { ascending: true })
-          .limit(5000);
+        // Supabase REST varsayılan satır limiti 1.000 olabilir.
+        // Kayıtların eksiksiz görünmesi için tüm sayfaları sırayla yükle.
+        const pageSize = 1000;
+        const allRows: Position[] = [];
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error: positionsError } = await supabase
+            .from("positions")
+            .select("id, position_title, province, branch, unit_name, quota, requirements, details")
+            .eq("period_id", period.id)
+            .order("province", { ascending: true })
+            .order("branch", { ascending: true })
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (positionsError) throw positionsError;
+          allRows.push(...((data ?? []) as Position[]));
+          if (!data || data.length < pageSize) break;
+        }
 
-        if (positionsError) throw positionsError;
         if (active) {
           setPeriodTitle(period.title);
-          setPositions((data ?? []) as Position[]);
+          setPositions(allRows);
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Kadro verileri alınamadı.");
