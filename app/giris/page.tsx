@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import TurnstileWidget from "@/components/turnstile-widget";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -13,7 +14,7 @@ type CandidateProfile = {
   gender: "male" | "female";
 };
 
-type Step = "phone" | "choose" | "otp" | "login" | "profile" | "done";
+type Step = "phone" | "choose" | "otp" | "login" | "profile";
 
 const emptyProfile: CandidateProfile = {
   first_name: "",
@@ -24,6 +25,7 @@ const emptyProfile: CandidateProfile = {
 };
 
 export default function LoginPage() {
+  const router = useRouter();
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -31,7 +33,6 @@ export default function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [profile, setProfile] = useState<CandidateProfile>(emptyProfile);
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [branches, setBranches] = useState<string[]>([]);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -76,7 +77,7 @@ export default function LoginPage() {
             branch: data.branch,
             gender: data.gender,
           });
-          setStep("done");
+          router.replace("/tercihlerim");
         }
       } catch {
         // Oturum bulunmaması giriş ekranında normaldir.
@@ -181,8 +182,7 @@ export default function LoginPage() {
       });
       if (saveError) throw saveError;
 
-      setMessage("Hesabınız oluşturuldu. Bundan sonraki girişlerinizde telefon numaranız ve şifrenizi kullanabilirsiniz.");
-      setStep("done");
+      router.replace("/tercihlerim");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kayıt tamamlanamadı.");
     } finally {
@@ -206,8 +206,7 @@ export default function LoginPage() {
         .single();
       if (profileError) throw profileError;
       setProfile(savedProfile);
-      setMessage("Giriş başarılı. Kayıtlı bilgileriniz yüklendi.");
-      setStep("done");
+      router.replace("/tercihlerim");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Telefon numarası veya şifre hatalı.");
     } finally {
@@ -224,7 +223,6 @@ export default function LoginPage() {
     setConfirmPassword("");
     setProfile(emptyProfile);
     setStep("phone");
-    setMessage("");
     setError("");
   }
 
@@ -237,7 +235,7 @@ export default function LoginPage() {
       <section className="panel" style={{ marginTop: 22, padding: 28 }}>
         <span className="eyebrow"><span className="eyebrow-dot" /> Aday hesabı</span>
         <h1 style={{ fontFamily: "Manrope, sans-serif", fontSize: 30, margin: "18px 0 8px" }}>
-          {step === "done" ? "Hesabınız hazır" : step === "login" ? "Tekrar hoş geldiniz" : "Tercihlerinizi kaydedin"}
+          {step === "login" ? "Tekrar hoş geldiniz" : "Tercihlerinizi kaydedin"}
         </h1>
         <p style={{ color: "var(--muted)", lineHeight: 1.6, marginTop: 0 }}>
           Tercihlerinizi saklamak ve daha sonra düzenlemek için aday hesabınızı kullanın.
@@ -311,15 +309,6 @@ export default function LoginPage() {
             </label>
             <button disabled={loading} className="header-cta" type="submit" style={{ border: 0, cursor: "pointer", padding: 14 }}>{loading ? "Hesap oluşturuluyor…" : "Hesabımı oluştur"}</button>
           </form>
-        )}
-
-        {step === "done" && (
-          <div style={{ marginTop: 24 }}>
-            <p style={{ color: "var(--green-dark)", fontWeight: 700 }}>✓ {message || "Aday bilgileriniz kayıtlı."}</p>
-            <p style={{ color: "var(--muted)", fontSize: 13 }}>DHY kadrolarından tercih listenizi oluşturabilirsiniz.</p>
-            <Link href="/tercihlerim" className="header-cta" style={{ display: "inline-flex", padding: "12px 16px", marginBottom: 12 }}>Tercihlerimi oluştur</Link>
-            <button type="button" onClick={signOut} style={{ padding: "10px 14px", border: "1px solid #dce5df", borderRadius: 8, background: "white", cursor: "pointer" }}>Çıkış yap</button>
-          </div>
         )}
 
         {error && <p role="alert" style={{ color: "#b42318", background: "#fff1f0", borderRadius: 8, padding: 12, fontSize: 13 }}>{error}</p>}
