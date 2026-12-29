@@ -147,7 +147,7 @@ export default function LoginPage() {
           },
         },
       });
-      if (signUpError) throw signUpError;
+      if (signUpError) throw new Error("Kayıt başlatılamadı. Bilgilerinizi kontrol edin veya mevcut hesabınızla giriş yapmayı deneyin.");
       if (!data.user || !data.session) {
         throw new Error("Test kaydı için Supabase Dashboard > Authentication > Providers > Phone bölümünde telefon doğrulamasını (Confirm phone) kapatın. Test OTP kontrolü bu uygulamada 123456 ile yapılıyor.");
       }
@@ -179,7 +179,7 @@ export default function LoginPage() {
     try {
       const supabase = await getSupabaseBrowserClient();
       const { data, error: loginError } = await supabase.auth.signInWithPassword({ phone: toE164(phone), password });
-      if (loginError) throw loginError;
+      if (loginError) throw new Error("Telefon numarası veya şifre hatalı. Bilgilerinizi kontrol edip tekrar deneyin.");
       if (!data.user) throw new Error("Giriş yapılamadı.");
       const { data: savedProfile, error: profileError } = await supabase
         .from("candidate_profiles")
