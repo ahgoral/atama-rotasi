@@ -173,3 +173,67 @@ button, input { font: inherit; }
   .footer-links { gap: 30px; }
   .footer-bottom { flex-direction: column; gap: 8px; }
 }
+
+/* Responsive foundations for current and future pages */
+html, body { width: 100%; overflow-x: clip; }
+img, video, iframe { max-width: 100%; }
+input, select, textarea, button { max-width: 100%; }
+main.container { min-width: 0; }
+.panel, .panel-body, section, article { min-width: 0; }
+button, a.header-cta, .action-button { min-height: 42px; }
+.table-scroll { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-scroll table { width: 100%; }
+.profile-subnav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 20px; }
+.profile-subnav a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 800; text-align: center; }
+.profile-subnav a.active, .profile-subnav a:hover { border-color: #a9d3c2; background: var(--green-soft); color: var(--green-dark); }
+.insight-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.insight-button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 15px 18px; border: 1px solid #cfe4da; border-radius: 12px; background: linear-gradient(135deg, #f3faf6, #e8f4ee); color: #0c6655; font-size: 14px; font-weight: 800; line-height: 1.35; box-shadow: 0 5px 16px rgba(20, 90, 65, .06); }
+.insight-button:hover { border-color: #91c5ae; background: #e1f1e8; }
+.insight-button span:last-child { flex: 0 0 auto; font-size: 20px; }
+.primary-action { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 12px 17px; border: 0; border-radius: 9px; background: var(--green); color: white; font-weight: 800; cursor: pointer; }
+.primary-action:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 700px) {
+  .container { width: calc(100% - 28px); }
+  .header-main { gap: 10px; }
+  .brand { min-width: 0; }
+  .nav-inner { gap: 18px; padding-bottom: 1px; }
+  .section-head { flex-wrap: wrap; }
+  .content-grid, .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .tools-grid { grid-template-columns: minmax(0, 1fr); }
+  .panel-head { gap: 10px; padding: 15px; }
+  .panel-body { padding-left: 15px; padding-right: 15px; }
+  .profile-subnav { grid-template-columns: 1fr; }
+  .insight-actions { grid-template-columns: 1fr; }
+  .insight-button { width: 100%; }
+  .table-scroll { overflow: visible; }
+  .table-scroll table, .table-scroll thead, .table-scroll tbody,
+  .table-scroll tr, .table-scroll th, .table-scroll td { display: block; width: 100%; }
+  .table-scroll thead { display: none; }
+  .table-scroll tbody { display: grid; gap: 12px; }
+  .table-scroll tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .table-scroll tbody td { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 8px 2px !important; border-top: 0 !important; border-bottom: 1px solid #f0f3f2; text-align: left !important; overflow-wrap: anywhere; }
+  .table-scroll tbody td::before { display: block; margin-bottom: 4px; color: var(--muted); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .35px; }
+  .table-scroll tbody td:last-child { grid-column: 1 / -1; border-bottom: 0; padding-top: 10px !important; }
+  .table-scroll tbody td:last-child button { width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 8px; background: var(--green); color: #fff; font-weight: 800; cursor: pointer; }
+  .table-scroll tbody tr td:nth-child(1)::before { content: "İl"; }
+  .table-scroll tbody tr td:nth-child(2)::before { content: "Branş / Kadro"; }
+  .table-scroll tbody tr td:nth-child(3)::before { content: "Birim"; }
+  .table-scroll tbody tr td:nth-child(4)::before { content: "Kontenjan"; }
+  .table-scroll tbody tr td:nth-child(5)::before { content: "İşlem"; }
+  .table-scroll tbody tr td:nth-child(6)::before { content: "Detay"; }
+  .table-scroll tbody tr td:nth-child(7)::before { content: "Bilgi"; }
+  .table-scroll tbody tr td[colspan] { grid-column: 1 / -1; display: block; text-align: center !important; }
+  .table-scroll tbody tr td[colspan]::before { content: none; }
+  .table-scroll table { min-width: 0 !important; font-size: 13px !important; }
+  .table-scroll summary { min-height: 38px; display: inline-flex; align-items: center; }
+  .info-band { align-items: stretch; }
+  .info-band a { display: inline-flex; justify-content: center; width: 100%; }
+}
+@media (max-width: 380px) {
+  .container { width: calc(100% - 22px); }
+  .brand-name { font-size: 16px; }
+  .brand-caption { font-size: 8px; letter-spacing: .9px; }
+  .header-cta { padding: 9px 10px; }
+  .table-scroll tbody tr { grid-template-columns: minmax(0, 1fr); }
+  .table-scroll tbody td:last-child { grid-column: 1; }
+}
