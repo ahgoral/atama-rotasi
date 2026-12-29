@@ -71,7 +71,7 @@ export default function ProfilePage() {
       const supabase=await getSupabaseBrowserClient();
       const {data:{user}}=await supabase.auth.getUser();
       if(!user) throw new Error("Oturum bulunamadı.");
-      if(profile.branch !== branches.find((value) => value === profile.branch) || !profile.branch) throw new Error("Geçerli bir branş seçin.");
+      if(!profile.branch.trim()) throw new Error("Geçerli bir branş seçin.");
       const {data:period}=await supabase.from("appointment_periods").select("id").eq("slug","132-donem-dhy-2026").maybeSingle();
       if(period){
         const {count,error:preferencesError}=await supabase.from("candidate_preferences").select("id",{count:"exact",head:true}).eq("candidate_id",user.id).eq("period_id",period.id);
