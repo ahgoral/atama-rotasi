@@ -29,9 +29,10 @@ begin
     raise exception 'Geçerli bir atama dönemi seçin.' using errcode = '22023';
   end if;
 
-  if p_rows is null
-     or jsonb_typeof(p_rows) is distinct from 'array'
-     or jsonb_array_length(p_rows) not between 1 and 5000 then
+  if p_rows is null or jsonb_typeof(p_rows) is distinct from 'array' then
+    raise exception 'Aktarım verisi dizi biçiminde olmalıdır.' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_rows) not between 1 and 5000 then
     raise exception 'Aktarım 1–5000 satır arasında olmalıdır.' using errcode = '22023';
   end if;
 
