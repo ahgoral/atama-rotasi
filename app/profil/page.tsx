@@ -45,7 +45,10 @@ export default function ProfilePage() {
           const {data:period}=await supabase
             .from("appointment_periods")
             .select("id")
-            .eq("slug","132-donem-dhy-2026")
+            .eq("appointment_type","dhy")
+            .eq("status","published")
+            .order("created_at",{ascending:false})
+            .limit(1)
             .maybeSingle();
           if(period){
             const branchRows:{branch:string|null}[]=[];
