@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function ProfilePage() {
+  const router=useRouter();
   const [profile,setProfile]=useState({phone:"",first_name:"",last_name:"",email:"",branch:"",gender:"male"});
   const [branches,setBranches]=useState<string[]>([]);
   const [initialBranch,setInitialBranch]=useState("");
@@ -20,7 +22,7 @@ export default function ProfilePage() {
         const supabase=await getSupabaseBrowserClient();
         const {data:{user},error:authError}=await supabase.auth.getUser();
         if(authError) throw authError;
-        if(!user) throw new Error("Profilinizi görmek için önce giriş yapmalısınız.");
+        if(!user){ router.replace("/giris"); return; }
 
         // Profil kaydını bağımsız yükle; branş listesi hatası profili engellemesin.
         const {data:p,error:pe}=await supabase
@@ -43,15 +45,26 @@ export default function ProfilePage() {
           const {data:period}=await supabase
             .from("appointment_periods")
             .select("id")
-            .eq("slug","132-donem-dhy-2026")
+            .eq("appointment_type","dhy")
+            .eq("status","published")
+            .order("created_at",{ascending:false})
+            .limit(1)
             .maybeSingle();
           if(period){
-            const {data:b}=await supabase
-              .from("positions")
-              .select("branch")
-              .eq("period_id",period.id)
-              .limit(5000);
-            const options=[...new Set((b??[]).map(x=>x.branch).filter((x):x is string=>Boolean(x?.trim())))].sort((a,c)=>a.localeCompare(c,"tr"));
+            const branchRows:{branch:string|null}[]=[];
+            const pageSize=1000;
+            for(let offset=0;;offset+=pageSize){
+              const {data:b,error:branchError}=await supabase
+                .from("positions")
+                .select("branch")
+                .eq("period_id",period.id)
+                .order("id",{ascending:true})
+                .range(offset,offset+pageSize-1);
+              if(branchError) throw branchError;
+              branchRows.push(...(b??[]));
+              if(!b||b.length<pageSize) break;
+            }
+            const options=[...new Set(branchRows.map(x=>x.branch).filter((x):x is string=>Boolean(x?.trim())))].sort((a,c)=>a.localeCompare(c,"tr"));
             if(active) setBranches(options);
           }
         }catch{
@@ -72,7 +85,7 @@ export default function ProfilePage() {
       const {data:{user}}=await supabase.auth.getUser();
       if(!user) throw new Error("Oturum bulunamadı.");
       if(!profile.branch.trim()) throw new Error("Geçerli bir branş seçin.");
-      const {data:period}=await supabase.from("appointment_periods").select("id").eq("slug","132-donem-dhy-2026").maybeSingle();
+      const {data:period}=await supabase.from("appointment_periods").select("id").eq("appointment_type","dhy").eq("status","published").order("created_at",{ascending:false}).limit(1).maybeSingle();
       if(period){
         const {count,error:preferencesError}=await supabase.from("candidate_preferences").select("id",{count:"exact",head:true}).eq("candidate_id",user.id).eq("period_id",period.id);
         if(preferencesError) throw preferencesError;

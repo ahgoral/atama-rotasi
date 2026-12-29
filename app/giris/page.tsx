@@ -46,10 +46,20 @@ export default function LoginPage() {
         const { data: period, error: periodError } = await supabase
           .from("appointment_periods").select("id").eq("slug", "132-donem-dhy-2026").single();
         if (periodError) throw periodError;
-        const { data, error: branchError } = await supabase
-          .from("positions").select("branch").eq("period_id", period.id).limit(5000);
-        if (branchError) throw branchError;
-        const values = [...new Set((data ?? []).map((row) => row.branch).filter((value): value is string => Boolean(value?.trim())))];
+        const branchRows: { branch: string | null }[] = [];
+        const pageSize = 1000;
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error: branchError } = await supabase
+            .from("positions")
+            .select("branch")
+            .eq("period_id", period.id)
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (branchError) throw branchError;
+          branchRows.push(...(data ?? []));
+          if (!data || data.length < pageSize) break;
+        }
+        const values = [...new Set(branchRows.map((row) => row.branch).filter((value): value is string => Boolean(value?.trim())))];
         values.sort((a, b) => a.localeCompare(b, "tr"));
         if (active) setBranches(values);
       } catch (err) {

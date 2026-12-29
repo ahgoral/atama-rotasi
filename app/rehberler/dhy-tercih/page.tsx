@@ -36,24 +36,36 @@ export default function DhyTercihPage() {
         const { data: period, error: periodError } = await supabase
           .from("appointment_periods")
           .select("id, title")
-          .eq("slug", "132-donem-dhy-2026")
+          .eq("appointment_type", "dhy")
+          .eq("status", "published")
+          .order("created_at", { ascending: false })
+          .limit(1)
           .maybeSingle();
 
         if (periodError) throw periodError;
-        if (!period) throw new Error("132. Dönem DHY kaydı bulunamadı.");
+        if (!period) throw new Error("Şu anda yayında olan bir DHY dönemi bulunmuyor.");
 
-        const { data, error: positionsError } = await supabase
-          .from("positions")
-          .select("id, position_title, province, branch, unit_name, quota, requirements, details")
-          .eq("period_id", period.id)
-          .order("province", { ascending: true })
-          .order("branch", { ascending: true })
-          .limit(5000);
+        // Supabase REST varsayılan satır limiti 1.000 olabilir.
+        // Kayıtların eksiksiz görünmesi için tüm sayfaları sırayla yükle.
+        const pageSize = 1000;
+        const allRows: Position[] = [];
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error: positionsError } = await supabase
+            .from("positions")
+            .select("id, position_title, province, branch, unit_name, quota, requirements, details")
+            .eq("period_id", period.id)
+            .order("province", { ascending: true })
+            .order("branch", { ascending: true })
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (positionsError) throw positionsError;
+          allRows.push(...((data ?? []) as Position[]));
+          if (!data || data.length < pageSize) break;
+        }
 
-        if (positionsError) throw positionsError;
         if (active) {
           setPeriodTitle(period.title);
-          setPositions((data ?? []) as Position[]);
+          setPositions(allRows);
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Kadro verileri alınamadı.");
@@ -104,8 +116,8 @@ export default function DhyTercihPage() {
         <Link href="/giris" className="header-cta" style={{ display: "inline-flex", marginTop: 10 }}>Giriş yap / Tercihlerimi kaydet</Link>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 18 }}>
           <span style={{ color: "var(--muted)", fontSize: 13 }}>Bu aracı meslektaşlarınla paylaş:</span>
-          <a className="text-link" href={`https://wa.me/?text=${encodeURIComponent("132. Dönem DHY kadrolarını ve tercihlerini Atama Rotası üzerinden incele: https://atama-rotasi-app.ahgoral.workers.dev/rehberler/dhy-tercih")}`} target="_blank" rel="noreferrer">WhatsApp’ta paylaş ↗</a>
-          <a className="text-link" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("132. Dönem DHY kadrolarını Atama Rotası’nda inceleyin.")}&url=${encodeURIComponent("https://atama-rotasi-app.ahgoral.workers.dev/rehberler/dhy-tercih")}`} target="_blank" rel="noreferrer">X’te paylaş ↗</a>
+          <a className="text-link" href={`https://wa.me/?text=${encodeURIComponent(`${periodTitle} kadrolarını ve tercihlerini Atama Rotası üzerinden incele: https://atama-rotasi-app.ahgoral.workers.dev/rehberler/dhy-tercih`)}`} target="_blank" rel="noreferrer">WhatsApp’ta paylaş ↗</a>
+          <a className="text-link" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`${periodTitle} kadrolarını Atama Rotası’nda inceleyin.`)}&url=${encodeURIComponent("https://atama-rotasi-app.ahgoral.workers.dev/rehberler/dhy-tercih")}`} target="_blank" rel="noreferrer">X’te paylaş ↗</a>
         </div>
       </div>
 
