@@ -234,7 +234,16 @@ export default function LoginPage() {
           </form>
         )}
 
-        {step === "choose" && (\n          <div style={{ display: "grid", gap: 14, marginTop: 24 }}>\n            <p style={{ color: "var(--muted)", margin: 0 }}>Bu telefon numarasıyla ne yapmak istiyorsunuz?</p>\n            <button type="button" className="header-cta" onClick={() => { setStep("login"); setError(""); }} style={{ border: 0, cursor: "pointer", padding: 14 }}>Mevcut hesabımla giriş yap</button>\n            <button type="button" onClick={() => { setStep("otp"); setError(""); }} style={{ padding: 13, border: "1px solid #dce5df", borderRadius: 9, background: "white", cursor: "pointer" }}>Yeni hesap oluştur</button>\n            <button type="button" onClick={() => setStep("phone")} style={{ border: 0, background: "transparent", color: "var(--green-dark)", cursor: "pointer" }}>Telefon numarasını değiştir</button>\n          </div>\n        )}\n\n        {step === "otp" && (
+        {step === "choose" && (
+          <div style={{ display: "grid", gap: 14, marginTop: 24 }}>
+            <p style={{ color: "var(--muted)", margin: 0 }}>Bu telefon numarasıyla ne yapmak istiyorsunuz?</p>
+            <button type="button" className="header-cta" onClick={() => { setStep("login"); setError(""); }} style={{ border: 0, cursor: "pointer", padding: 14 }}>Mevcut hesabımla giriş yap</button>
+            <button type="button" onClick={() => { setStep("otp"); setError(""); }} style={{ padding: 13, border: "1px solid #dce5df", borderRadius: 9, background: "white", cursor: "pointer" }}>Yeni hesap oluştur</button>
+            <button type="button" onClick={() => setStep("phone")} style={{ border: 0, background: "transparent", color: "var(--green-dark)", cursor: "pointer" }}>Telefon numarasını değiştir</button>
+          </div>
+        )}
+
+        {step === "otp" && (
           <form onSubmit={submitOtp} style={{ display: "grid", gap: 16, marginTop: 24 }}>
             <p style={{ fontSize: 13, color: "var(--muted)", margin: 0 }}>{phone} numarası için test doğrulama kodunu girin.</p>
             <label style={labelStyle}>Doğrulama kodu
