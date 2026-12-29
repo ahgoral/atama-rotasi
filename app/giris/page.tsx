@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import TurnstileWidget from "@/components/turnstile-widget";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type CandidateProfile = {
@@ -33,6 +34,8 @@ export default function LoginPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [branches, setBranches] = useState<string[]>([]);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const handleCaptchaVerify = useCallback((token: string) => setTurnstileToken(token), []);
 
   useEffect(() => {
     let active = true;
@@ -104,8 +107,20 @@ export default function LoginPage() {
     }
     setLoading(true);
     try {
+      if (!turnstileToken) {
+        setError("Lütfen bot doğrulamasını tamamlayın.");
+        return;
+      }
+      const response = await fetch("/api/auth/phone-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: normalized, turnstileToken }),
+      });
+      const result = await response.json() as { exists?: boolean; error?: string };
+      if (!response.ok) throw new Error(result.error || "Telefon numarası kontrol edilemedi.");
       setPhone(normalized);
-      setStep("choose");
+      setTurnstileToken("");
+      setStep(result.exists ? "login" : "otp");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Telefon numarası kontrol edilemedi.");
     } finally {
@@ -230,7 +245,8 @@ export default function LoginPage() {
             <label style={labelStyle}>Cep telefonu
               <input required autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="05XX XXX XX XX" style={inputStyle} />
             </label>
-            <button disabled={loading} className="header-cta" type="submit" style={{ border: 0, cursor: "pointer", padding: 14 }}>{loading ? "Kontrol ediliyor…" : "Devam et"}</button>
+            <TurnstileWidget onVerify={handleCaptchaVerify} />
+            <button disabled={loading || !turnstileToken} className="header-cta" type="submit" style={{ border: 0, cursor: loading || !turnstileToken ? "not-allowed" : "pointer", padding: 14 }}>{loading ? "Kontrol ediliyor…" : "Devam et"}</button>
           </form>
         )}
 
@@ -250,7 +266,7 @@ export default function LoginPage() {
               <input required autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6 haneli kod" style={inputStyle} />
             </label>
             <button disabled={loading} className="header-cta" type="submit" style={{ border: 0, cursor: "pointer", padding: 14 }}>Kodu doğrula</button>
-            <button type="button" onClick={() => { setStep("phone"); setCode(""); }} style={{ border: 0, background: "transparent", color: "var(--green-dark)", cursor: "pointer" }}>Telefon numarasını değiştir</button>
+            <button type="button" onClick={() => { setStep("phone"); setCode(""); setTurnstileToken(""); }} style={{ border: 0, background: "transparent", color: "var(--green-dark)", cursor: "pointer" }}>Telefon numarasını değiştir</button>
           </form>
         )}
 
@@ -261,7 +277,7 @@ export default function LoginPage() {
               <input required type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} style={inputStyle} />
             </label>
             <button disabled={loading} className="header-cta" type="submit" style={{ border: 0, cursor: "pointer", padding: 14 }}>{loading ? "Giriş yapılıyor…" : "Giriş yap"}</button>
-            <button type="button" onClick={() => { setStep("phone"); setPassword(""); }} style={{ border: 0, background: "transparent", color: "var(--green-dark)", cursor: "pointer" }}>Farklı numara kullan</button>
+            <button type="button" onClick={() => { setStep("phone"); setPassword(""); setTurnstileToken(""); }} style={{ border: 0, background: "transparent", color: "var(--green-dark)", cursor: "pointer" }}>Farklı numara kullan</button>
             <p style={{ color: "var(--muted)", fontSize: 12, margin: 0 }}>Eski test kayıtlarında henüz şifre bulunmadığından bu hesaplar yeni giriş sistemine geçirilmelidir.</p>
           </form>
         )}
