@@ -4,9 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type Profile = {
-  id: string;
-  phone: string;
+type CandidateProfile = {
   first_name: string;
   last_name: string;
   email: string;
@@ -14,11 +12,23 @@ type Profile = {
   gender: "male" | "female";
 };
 
+type Step = "phone" | "otp" | "login" | "profile" | "done";
+
+const emptyProfile: CandidateProfile = {
+  first_name: "",
+  last_name: "",
+  email: "",
+  branch: "",
+  gender: "male",
+};
+
 export default function LoginPage() {
-  const [step, setStep] = useState<"phone" | "otp" | "profile" | "done">("phone");
+  const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
-  const [profile, setProfile] = useState({ first_name: "", last_name: "", email: "", branch: "", gender: "male" as "male" | "female" });
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [profile, setProfile] = useState<CandidateProfile>(emptyProfile);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -66,7 +76,7 @@ export default function LoginPage() {
           setStep("done");
         }
       } catch {
-        // İlk açılışta oturum bulunmaması normaldir.
+        // Oturum bulunmaması giriş ekranında normaldir.
       }
     }
     void checkExistingSession();
@@ -74,28 +84,27 @@ export default function LoginPage() {
   }, []);
 
   function normalizePhone(value: string) {
-    return value.replace(/[^0-9+]/g, "");
+    const digits = value.replace(/\D/g, "");
+    if (digits.startsWith("0") && digits.length === 11) return `+90${digits.slice(1)}`;
+    if (digits.startsWith("90") && digits.length === 12) return `+${digits}`;
+    return digits.length === 10 ? `+90${digits}` : value.trim();
   }
 
   async function submitPhone(event: FormEvent) {
     event.preventDefault();
     setError("");
-    setLoading(true);
     const normalized = normalizePhone(phone);
     if (!/^\+?\d{10,15}$/.test(normalized)) {
-      setError("Geçerli bir telefon numarası girin. Örnek: 05XXXXXXXXX");
+      setError("Geçerli bir telefon numarası girin. Örnek: 05XX XXX XX XX");
       return;
     }
+    setLoading(true);
     try {
       const supabase = await getSupabaseBrowserClient();
-      const { data: alreadyRegistered, error: lookupError } = await supabase.rpc("candidate_phone_exists", { p_phone: normalized });
+      const { data: exists, error: lookupError } = await supabase.rpc("candidate_phone_exists", { p_phone: normalized });
       if (lookupError) throw lookupError;
-      if (alreadyRegistered) {
-        window.location.href = "/";
-        return;
-      }
       setPhone(normalized);
-      setStep("otp");
+      setStep(exists ? "login" : "otp");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Telefon numarası kontrol edilemedi.");
     } finally {
@@ -110,43 +119,78 @@ export default function LoginPage() {
       setError("Doğrulama kodu hatalı. Test kodu: 123456");
       return;
     }
-    setLoading(true);
-    try {
-      const supabase = await getSupabaseBrowserClient();
-      const { error: authError } = await supabase.auth.signInAnonymously();
-      if (authError) throw authError;
-      setStep("profile");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Geçici oturum oluşturulamadı.");
-    } finally {
-      setLoading(false);
-    }
+    setStep("profile");
   }
 
   async function submitProfile(event: FormEvent) {
     event.preventDefault();
     setError("");
+    if (password.length < 8) {
+      setError("Şifreniz en az 8 karakter olmalıdır.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Şifreler birbiriyle eşleşmiyor.");
+      return;
+    }
     setLoading(true);
     try {
       const supabase = await getSupabaseBrowserClient();
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) throw new Error("Oturum bulunamadı. Lütfen yeniden giriş yapın.");
-      const { error: saveError } = await supabase.from("candidate_profiles").upsert({
-        id: user.id,
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        phone,
+        password,
+        options: {
+          data: {
+            first_name: profile.first_name.trim(),
+            last_name: profile.last_name.trim(),
+          },
+        },
+      });
+      if (signUpError) throw signUpError;
+      if (!data.user || !data.session) {
+        throw new Error("Test kaydı için Supabase Dashboard > Authentication > Providers > Phone bölümünde telefon doğrulamasını (Confirm phone) kapatın. Test OTP kontrolü bu uygulamada 123456 ile yapılıyor.");
+      }
+
+      const { error: saveError } = await supabase.from("candidate_profiles").insert({
+        id: data.user.id,
         phone,
         first_name: profile.first_name.trim(),
         last_name: profile.last_name.trim(),
         email: profile.email.trim().toLowerCase(),
         branch: profile.branch.trim(),
         gender: profile.gender,
-        updated_at: new Date().toISOString(),
       });
       if (saveError) throw saveError;
+
+      setMessage("Hesabınız oluşturuldu. Bundan sonraki girişlerinizde telefon numaranız ve şifrenizi kullanabilirsiniz.");
       setStep("done");
-      setMessage("Bilgileriniz kaydedildi.");
     } catch (err) {
-      const detail = err && typeof err === "object" && "message" in err ? String((err as { message: unknown }).message) : err instanceof Error ? err.message : String(err);
-      setError(detail || "Profil kaydedilemedi.");
+      setError(err instanceof Error ? err.message : "Kayıt tamamlanamadı.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitLogin(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const supabase = await getSupabaseBrowserClient();
+      const { data, error: loginError } = await supabase.auth.signInWithPassword({ phone, password });
+      if (loginError) throw loginError;
+      if (!data.user) throw new Error("Giriş yapılamadı.");
+      const { data: savedProfile, error: profileError } = await supabase
+        .from("candidate_profiles")
+        .select("first_name,last_name,email,branch,gender")
+        .eq("id", data.user.id)
+        .single();
+      if (profileError) throw profileError;
+      setProfile(savedProfile);
+      setMessage("Giriş başarılı. Kayıtlı bilgileriniz yüklendi.");
+      setStep("done");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Telefon numarası veya şifre hatalı.");
     } finally {
       setLoading(false);
     }
@@ -157,8 +201,12 @@ export default function LoginPage() {
     await supabase.auth.signOut();
     setPhone("");
     setCode("");
+    setPassword("");
+    setConfirmPassword("");
+    setProfile(emptyProfile);
     setStep("phone");
     setMessage("");
+    setError("");
   }
 
   const inputStyle = { width: "100%", padding: 13, border: "1px solid #dce5df", borderRadius: 9, background: "white", color: "#142b3b" };
@@ -170,16 +218,16 @@ export default function LoginPage() {
       <section className="panel" style={{ marginTop: 22, padding: 28 }}>
         <span className="eyebrow"><span className="eyebrow-dot" /> Aday hesabı</span>
         <h1 style={{ fontFamily: "Manrope, sans-serif", fontSize: 30, margin: "18px 0 8px" }}>
-          {step === "done" ? "Hesabınız hazır" : "Tercihlerinizi kaydedin"}
+          {step === "done" ? "Hesabınız hazır" : step === "login" ? "Tekrar hoş geldiniz" : "Tercihlerinizi kaydedin"}
         </h1>
         <p style={{ color: "var(--muted)", lineHeight: 1.6, marginTop: 0 }}>
-          Tercihlerinizi saklamak ve daha sonra düzenlemek için aday bilgilerinizi kaydedin.
+          Tercihlerinizi saklamak ve daha sonra düzenlemek için aday hesabınızı kullanın.
         </p>
 
         {step === "phone" && (
           <form onSubmit={submitPhone} style={{ display: "grid", gap: 16, marginTop: 24 }}>
             <label style={labelStyle}>Cep telefonu
-              <input autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="05XX XXX XX XX" style={inputStyle} />
+              <input required autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="05XX XXX XX XX" style={inputStyle} />
             </label>
             <button disabled={loading} className="header-cta" type="submit" style={{ border: 0, cursor: "pointer", padding: 14 }}>{loading ? "Kontrol ediliyor…" : "Devam et"}</button>
           </form>
@@ -189,10 +237,22 @@ export default function LoginPage() {
           <form onSubmit={submitOtp} style={{ display: "grid", gap: 16, marginTop: 24 }}>
             <p style={{ fontSize: 13, color: "var(--muted)", margin: 0 }}>{phone} numarası için test doğrulama kodunu girin.</p>
             <label style={labelStyle}>Doğrulama kodu
-              <input autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6 haneli kod" style={inputStyle} />
+              <input required autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6 haneli kod" style={inputStyle} />
             </label>
-            <button disabled={loading} className="header-cta" type="submit" style={{ border: 0, cursor: "pointer", padding: 14 }}>{loading ? "Kontrol ediliyor…" : "Kodu doğrula"}</button>
+            <button disabled={loading} className="header-cta" type="submit" style={{ border: 0, cursor: "pointer", padding: 14 }}>Kodu doğrula</button>
             <button type="button" onClick={() => { setStep("phone"); setCode(""); }} style={{ border: 0, background: "transparent", color: "var(--green-dark)", cursor: "pointer" }}>Telefon numarasını değiştir</button>
+          </form>
+        )}
+
+        {step === "login" && (
+          <form onSubmit={submitLogin} style={{ display: "grid", gap: 16, marginTop: 24 }}>
+            <p style={{ fontSize: 13, color: "var(--muted)", margin: 0 }}>Kayıtlı telefon: <strong>{phone}</strong></p>
+            <label style={labelStyle}>Şifre
+              <input required type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} style={inputStyle} />
+            </label>
+            <button disabled={loading} className="header-cta" type="submit" style={{ border: 0, cursor: "pointer", padding: 14 }}>{loading ? "Giriş yapılıyor…" : "Giriş yap"}</button>
+            <button type="button" onClick={() => { setStep("phone"); setPassword(""); }} style={{ border: 0, background: "transparent", color: "var(--green-dark)", cursor: "pointer" }}>Farklı numara kullan</button>
+            <p style={{ color: "var(--muted)", fontSize: 12, margin: 0 }}>Eski test kayıtlarında henüz şifre bulunmadığından bu hesaplar yeni giriş sistemine geçirilmelidir.</p>
           </form>
         )}
 
@@ -201,7 +261,7 @@ export default function LoginPage() {
             <p style={{ fontSize: 13, color: "var(--muted)", margin: 0 }}>Telefon: <strong>{phone}</strong></p>
             <label style={labelStyle}>Ad<input required value={profile.first_name} onChange={(e) => setProfile({ ...profile, first_name: e.target.value })} style={inputStyle} /></label>
             <label style={labelStyle}>Soyad<input required value={profile.last_name} onChange={(e) => setProfile({ ...profile, last_name: e.target.value })} style={inputStyle} /></label>
-            <label style={labelStyle}>E-posta (hesap kurtarma için)<input required type="email" autoComplete="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} style={inputStyle} /></label>
+            <label style={labelStyle}>E-posta<input required type="email" autoComplete="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} style={inputStyle} /></label>
             <label style={labelStyle}>Branş
               <select required value={profile.branch} onChange={(e) => setProfile({ ...profile, branch: e.target.value })} style={inputStyle}>
                 <option value="">Branşınızı seçin</option>
@@ -214,7 +274,13 @@ export default function LoginPage() {
                 <option value="female">Kadın</option>
               </select>
             </label>
-            <button disabled={loading} className="header-cta" type="submit" style={{ border: 0, cursor: "pointer", padding: 14 }}>{loading ? "Kaydediliyor…" : "Bilgilerimi kaydet"}</button>
+            <label style={labelStyle}>Şifre (en az 8 karakter)
+              <input required minLength={8} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} style={inputStyle} />
+            </label>
+            <label style={labelStyle}>Şifre tekrarı
+              <input required minLength={8} type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} style={inputStyle} />
+            </label>
+            <button disabled={loading} className="header-cta" type="submit" style={{ border: 0, cursor: "pointer", padding: 14 }}>{loading ? "Hesap oluşturuluyor…" : "Hesabımı oluştur"}</button>
           </form>
         )}
 
@@ -230,7 +296,7 @@ export default function LoginPage() {
         {error && <p role="alert" style={{ color: "#b42318", background: "#fff1f0", borderRadius: 8, padding: 12, fontSize: 13 }}>{error}</p>}
       </section>
       <p style={{ color: "#8a999f", fontSize: 11, lineHeight: 1.6, marginTop: 14 }}>
-        Test sürümü: SMS gönderilmez; doğrulama kodu 123456'dır. Bu yöntem gerçek kimlik doğrulaması değildir ve canlı kullanıma açılmadan önce SMS OTP ile değiştirilecektir.
+        Test sürümü: SMS gönderilmez; yeni kayıt doğrulama kodu 123456'dır. Canlıya geçmeden önce gerçek SMS OTP entegrasyonu yapılacaktır.
       </p>
     </main>
   );
