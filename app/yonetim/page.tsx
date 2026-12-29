@@ -11,23 +11,42 @@ const emptyPosition: PositionForm = { id: "", period_id: "", position_title: "",
 const fieldStyle = { width: "100%", minWidth: 0, padding: 11, border: "1px solid #dce5df", borderRadius: 8, background: "#fff", color: "#142b3b" };
 const labelStyle = { display: "grid", gap: 6, color: "#344b55", fontSize: 12, fontWeight: 700 as const };
 
-function parseImport(raw: string) {
-  return raw.split(/\r?\n/).map(line => line.trimEnd()).filter(Boolean).map(line => {
-    const c = line.split("\t");
-    const description = (c[5] ?? "").trim();
-    const quotaText = (c[4] ?? "").trim().replace(/\./g, "").replace(",", ".");
-    const details: Record<string, string | number | boolean> = {};
-    const population = description.match(/ASM\s*Nüfus\s*Ortalama\s*:\s*([\d.,]+)/i);
-    const group = description.match(/AHB\s*GRUBU\s*:\s*([^,]+)/i);
-    const asc = description.match(/SÖZLEŞMELİ\s*ASÇ\s*DURUMU\s*\(VAR\s*\/\s*YOK\)\s*:\s*([^,]+)/i);
-    const unitType = description.match(/AHB\s*BİRİM\s*TÜRÜ\s*:\s*([^,]+)/i);
-    if (population) details.asm_population_average = Number(population[1].replace(/\./g, "").replace(",", "."));
-    if (group) details.ahb_group = group[1].trim();
-    if (asc) details.contracted_asc = /var/i.test(asc[1].trim());
-    if (unitType) details.ahb_unit_type = unitType[1].trim();
-    if (/sadece\s erkek/i.test(description)) details.gender_restriction = "male";
-    return { province: (c[0] ?? "").trim(), position_title: (c[1] ?? "").trim(), branch: (c[2] ?? "").trim(), unit_name: (c[3] ?? "").trim(), quota: quotaText ? Number(quotaText) : Number.NaN, requirements: description, details, source_reference: "" };
-  });
+type ImportRow = { line: number; province: string; position_title: string; branch: string; unit_name: string; quota: number; requirements: string; details: Record<string, string | number | boolean>; source_reference: string; errors: string[] };
+
+function parseImport(raw: string): ImportRow[] {
+  const seen = new Set<string>();
+  return raw.split(/\r?\n/).map((line, index) => ({ line: line.trimEnd(), number: index + 1 }))
+    .filter(item => item.line.trim().length > 0)
+    .map(({ line, number }) => {
+      const c = line.split("\t");
+      const description = (c[5] ?? "").trim();
+      const quotaText = (c[4] ?? "").trim().replace(/\./g, "").replace(",", ".");
+      const quota = quotaText ? Number(quotaText) : Number.NaN;
+      const province = (c[0] ?? "").trim();
+      const position_title = (c[1] ?? "").trim();
+      const branch = (c[2] ?? "").trim();
+      const unit_name = (c[3] ?? "").trim();
+      const details: Record<string, string | number | boolean> = {};
+      const errors: string[] = [];
+      const population = description.match(/ASM\s*Nüfus\s*Ortalama\s*:\s*([\d.,]+)/i);
+      const group = description.match(/AHB\s*GRUBU\s*:\s*([^,]+)/i);
+      const asc = description.match(/SÖZLEŞMELİ\s*ASÇ\s*DURUMU\s*\(VAR\s*\/\s*YOK\)\s*:\s*([^,]+)/i);
+      const unitType = description.match(/AHB\s*BİRİM\s*TÜRÜ\s*:\s*([^,]+)/i);
+      if (population) details.asm_population_average = Number(population[1].replace(/\./g, "").replace(",", "."));
+      if (group) details.ahb_group = group[1].trim();
+      if (asc) details.contracted_asc = /var/i.test(asc[1].trim());
+      if (unitType) details.ahb_unit_type = unitType[1].trim();
+      if (/sadece\s erkek/i.test(description)) details.gender_restriction = "male";
+      if (!province) errors.push("İl eksik");
+      if (!position_title) errors.push("Unvan eksik");
+      if (!branch) errors.push("Branş eksik");
+      if (!unit_name) errors.push("Birim adı eksik");
+      if (!quotaText || !Number.isSafeInteger(quota) || quota < 0) errors.push("Münhal sayısı geçersiz");
+      const key = [province, position_title, branch, unit_name].map(v => v.toLocaleLowerCase("tr-TR").replace(/\\s+/g, " ").trim()).join("|");
+      if (province && position_title && branch && unit_name && seen.has(key)) errors.push("Dosyada mükerrer satır");
+      if (key && province && position_title && branch && unit_name) seen.add(key);
+      return { line: number, province, position_title, branch, unit_name, quota, requirements: description, details, source_reference: "", errors };
+    });
 }
 
 export default function AdminPage() {
@@ -103,8 +122,10 @@ export default function AdminPage() {
     return periodPositions.filter(p => [p.province, p.position_title, p.branch, p.unit_name].some(v => v?.toLocaleLowerCase("tr-TR").includes(term)));
   }, [periodPositions, query]);
   const parsedImport = useMemo(() => parseImport(rawImport), [rawImport]);
-  const validImport = parsedImport.filter(r => r.province && r.position_title && r.branch && r.unit_name && Number.isInteger(r.quota) && r.quota >= 0);
+  const validImport = parsedImport.filter(r => r.errors.length === 0);
   const invalidImport = parsedImport.length - validImport.length;
+  const importSourceValid = /^https?:\\/\\/[^\\s]+$/i.test(importSource.trim());
+  const importTooLarge = parsedImport.length > 5000;
 
   async function refresh() {
     const supabase = await getSupabaseBrowserClient();
@@ -164,7 +185,7 @@ export default function AdminPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Kadro silinemedi."); }
   }
   async function importRows() {
-    if (!periodId || validImport.length === 0 || invalidImport > 0) return;
+    if (!periodId || validImport.length === 0 || invalidImport > 0 || importTooLarge || !importSourceValid) return;
     if (!window.confirm(`${validImport.length} satır seçili döneme aktarılacak. Aynı il, unvan, branş ve birim kombinasyonundaki mevcut kayıtlar atlanacak; mevcut kadrolar silinmeyecek. Devam edilsin mi?`)) return;
     setSaving(true); setError(""); setNotice("");
     try {
@@ -235,10 +256,13 @@ export default function AdminPage() {
       <label style={{...labelStyle,maxWidth:650}}>Veri kaynağı<input value={importSource} onChange={e=>setImportSource(e.target.value)} style={fieldStyle}/></label>
       <label style={{...labelStyle,marginTop:14}}>Excel satırları (sekme ayrımlı)<textarea rows={8} value={rawImport} onChange={e=>setRawImport(e.target.value)} placeholder="İl | Unvan | Branş | Birim adı | Münhal | Açıklama" style={{...fieldStyle,fontFamily:"monospace"}}/></label>
       <div className="admin-import-summary"><span>Okunan: <strong>{parsedImport.length}</strong></span><span>Geçerli: <strong>{validImport.length}</strong></span><span>Hatalı: <strong>{invalidImport}</strong></span></div>
-      {validImport.length>0&&<div className="table-scroll admin-table"><table><thead><tr><th>İl</th><th>Unvan</th><th>Branş</th><th>Birim adı</th><th>Münhal</th></tr></thead><tbody>{validImport.slice(0,6).map((r,i)=><tr key={i}><td>{r.province}</td><td>{r.position_title}</td><td>{r.branch}</td><td>{r.unit_name}</td><td>{r.quota}</td></tr>)}</tbody></table>{validImport.length>6&&<p className="admin-hint">İlk 6 satır gösteriliyor.</p>}</div>}
-      {invalidImport>0&&<p className="admin-alert">Hatalı satırlar var. Hiçbir kayıt aktarılmayacak; Excel verisini düzeltin.</p>}
+      {!importSourceValid&&<p className="admin-alert">Kaynak adresi http:// veya https:// ile başlayan geçerli bir URL olmalıdır.</p>}
+      {importTooLarge&&<p className="admin-alert">Tek aktarımda en fazla 5.000 satır kabul edilir. Dosyayı parçalara ayırın.</p>}
+      {invalidImport>0&&<div className="admin-alert"><strong>Satır kontrolü:</strong><ul style={{margin:"8px 0 0",paddingLeft:20}}>{parsedImport.filter(r=>r.errors.length>0).slice(0,8).map(r=><li key={r.line}>Satır {r.line}: {r.errors.join(", ")}</li>)}</ul>{invalidImport>8&&<small>İlk 8 hatalı satır gösteriliyor.</small>}</div>}
+      {validImport.length>0&&<div className="table-scroll admin-table"><table><thead><tr><th>İl</th><th>Unvan</th><th>Branş</th><th>Birim adı</th><th>Münhal</th></tr></thead><tbody>{validImport.slice(0,6).map((r,i)=><tr key={r.line}><td>{r.province}</td><td>{r.position_title}</td><td>{r.branch}</td><td>{r.unit_name}</td><td>{r.quota}</td></tr>)}</tbody></table>{validImport.length>6&&<p className="admin-hint">İlk 6 satır gösteriliyor.</p>}</div>}
+      {invalidImport>0&&<p className="admin-hint">Hatalı veya aynı dosyada tekrarlanan satırlar düzeltilmeden aktarım yapılamaz.</p>}
       <p className="admin-hint">Mevcut kadrolar silinmez. Aynı dönem, il, unvan, branş ve birim adı eşleşen kayıtlar atlanır. Aktarım en fazla 5.000 satırdır.</p>
-      <button type="button" className="primary-action" disabled={saving||validImport.length===0||invalidImport>0||!periodId} onClick={()=>void importRows()}>{saving?"Aktarılıyor…":`${validImport.length} kadroyu seçili döneme aktar`}</button>
+      <button type="button" className="primary-action" disabled={saving||validImport.length===0||invalidImport>0||importTooLarge||!importSourceValid||!periodId} onClick={()=>void importRows()}>{saving?"Aktarılıyor…":`${validImport.length} kadroyu seçili döneme aktar`}</button>
     </section>
     <p className="admin-hint">Yönetim işlemleri veritabanında ayrıca yönetici yetkisiyle doğrulanır. Arayüzdeki erişim kontrolü tek başına güvenlik katmanı değildir.</p>
   </main>;
