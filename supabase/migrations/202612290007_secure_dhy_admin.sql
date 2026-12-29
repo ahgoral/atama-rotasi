@@ -66,6 +66,12 @@ begin
       nullif(trim(p_description), ''), coalesce(nullif(trim(p_status), ''), 'draft'), nullif(trim(p_source_url), '')
     ) returning id into v_id;
   else
+    if exists (
+      select 1 from public.appointment_periods ap
+       where ap.id = p_id and ap.slug is distinct from trim(p_slug)
+    ) then
+      raise exception 'Mevcut dönem kodu değiştirilemez; aday tercihleri ve uygulama bağlantıları bu kodu kullanır.' using errcode = '22023';
+    end if;
     update public.appointment_periods set
       institution_id = v_institution_id,
       title = trim(p_title),
