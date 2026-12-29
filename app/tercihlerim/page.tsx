@@ -48,6 +48,7 @@ export default function MyPreferencesPage() {
         ]);
         if (profileError) throw profileError;
         if (periodError) throw periodError;
+        if (!period) throw new Error("Şu anda yayında olan bir DHY tercih dönemi bulunmuyor.");
         // Supabase REST yanıt limiti 1.000 satır olabilir. Tüm kadroları
         // eksiksiz alabilmek için sayfalı yükleme yap.
         const pageSize = 1000;
