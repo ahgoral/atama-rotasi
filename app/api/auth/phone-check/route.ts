@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       !turnstileSecret ? "TURNSTILE_SECRET_KEY" : null,
     ].filter((value): value is string => Boolean(value));
 
-    if (missingSettings.length > 0) {
+    if (!supabaseUrl || !serviceKey || !turnstileSecret) {
       return Response.json(
         { error: "Giriş güvenlik ayarları henüz tamamlanmadı.", missingSettings },
         { status: 503, headers: { "Cache-Control": "no-store" } }
