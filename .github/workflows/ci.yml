@@ -5,6 +5,7 @@ on:
     branches:
       - rebuild/nextjs-cloudflare
       - feature/dhy-release-batch
+      - feature/mobile-responsive-profile-nav
   pull_request:
     branches:
       - main
