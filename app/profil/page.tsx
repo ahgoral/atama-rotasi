@@ -7,6 +7,8 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 export default function ProfilePage() {
   const [profile,setProfile]=useState({phone:"",first_name:"",last_name:"",email:"",branch:"",gender:"male"});
   const [branches,setBranches]=useState<string[]>([]);
+  const [initialBranch,setInitialBranch]=useState("");
+  const [initialGender,setInitialGender]=useState("male");
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
@@ -28,14 +30,14 @@ export default function ProfilePage() {
           .maybeSingle();
         if(pe) throw pe;
         if(!p) throw new Error("Bu oturum için kayıtlı profil bulunamadı. Lütfen giriş işlemini yeniden yapın.");
-        if(active) setProfile({
+        if(active) { setInitialBranch(p.branch); setInitialGender(p.gender); setProfile({
           phone:p.phone,
           first_name:p.first_name,
           last_name:p.last_name,
           email:p.email,
           branch:p.branch,
           gender:p.gender
-        });
+        }); }
 
         try{
           const {data:period}=await supabase
@@ -69,6 +71,14 @@ export default function ProfilePage() {
       const supabase=await getSupabaseBrowserClient();
       const {data:{user}}=await supabase.auth.getUser();
       if(!user) throw new Error("Oturum bulunamadı.");
+      if(profile.branch !== branches.find((value) => value === profile.branch) || !profile.branch) throw new Error("Geçerli bir branş seçin.");
+      const {data:period}=await supabase.from("appointment_periods").select("id").eq("slug","132-donem-dhy-2026").maybeSingle();
+      if(period){
+        const {count,error:preferencesError}=await supabase.from("candidate_preferences").select("id",{count:"exact",head:true}).eq("candidate_id",user.id).eq("period_id",period.id);
+        if(preferencesError) throw preferencesError;
+        const branchOrGenderChanged = profile.branch !== initialBranch || profile.gender !== initialGender;
+        if(branchOrGenderChanged && (count ?? 0) > 0) throw new Error("Kayıtlı tercihleriniz bulunduğu için branş veya cinsiyet bilgisini değiştiremezsiniz. Önce tercih listenizi temizleyin.");
+      }
       const {error:e}=await supabase.from("candidate_profiles").update({
         first_name:profile.first_name.trim(),last_name:profile.last_name.trim(),
         email:profile.email.trim().toLowerCase(),branch:profile.branch,gender:profile.gender,
