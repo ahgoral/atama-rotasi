@@ -18,6 +18,7 @@ type Position = {
 export default function MyPreferencesPage() {
   const [positions, setPositions] = useState<Position[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [savedSelection, setSavedSelection] = useState<string[]>([]);
   const [branch, setBranch] = useState("");
   const [gender, setGender] = useState<"male" | "female">("male");
   const [periodId, setPeriodId] = useState("");
@@ -61,7 +62,9 @@ export default function MyPreferencesPage() {
         setGender(profile.gender);
         setPeriodId(period.id);
         setPositions((rows ?? []) as Position[]);
-        setSelected((saved ?? []).map((row) => row.position_id));
+        const savedIds = (saved ?? []).map((row) => row.position_id);
+        setSelected(savedIds);
+        setSavedSelection(savedIds);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Tercihler yüklenemedi.");
       } finally {
@@ -83,6 +86,17 @@ export default function MyPreferencesPage() {
     });
   }, [positions, province, search, gender]);
   const chosen = selected.map((id) => positions.find((p) => p.id === id)).filter((p): p is Position => Boolean(p));
+  const isDirty = selected.length !== savedSelection.length || selected.some((id, index) => id !== savedSelection[index]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
 
   function add(id: string) {
     if (selected.includes(id)) return;
@@ -123,6 +137,7 @@ export default function MyPreferencesPage() {
         p_position_ids: selected,
       });
       if (saveError) throw saveError;
+      setSavedSelection([...selected]);
       setNotice("Tercih listeniz başarıyla kaydedildi.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Tercihler kaydedilemedi.");
@@ -147,6 +162,7 @@ export default function MyPreferencesPage() {
         <section className="panel" style={{ padding: 20, marginTop: 20 }}>
           <h2 style={{ marginTop: 0, fontSize: 20 }}>Tercih sıranız ({chosen.length}/10)</h2>
           <p style={{ color: "var(--muted)", fontSize: 13, marginTop: -6 }}>132. dönem DHY ilanına göre en fazla 10 tercih yapabilirsiniz.</p>
+          {isDirty && <p role="status" style={{ color: "#9a5b12", fontSize: 13, fontWeight: 700 }}>Kaydedilmemiş değişiklikleriniz var.</p> }
           {chosen.length === 0 && <p style={{ color: "var(--muted)" }}>Henüz tercih eklemediniz. Aşağıdaki kadrolardan seçim yapın.</p>}
           <ol style={{ paddingLeft: 24 }}>
             {chosen.map((p, index) => <li key={p.id} style={{ padding: "9px 0", borderBottom: "1px solid #edf0ed" }}>
@@ -158,7 +174,7 @@ export default function MyPreferencesPage() {
               </div>
             </li>)}
           </ol>
-          <button type="button" disabled={saving} onClick={save} className="header-cta" style={{ border: 0, padding: "12px 18px", cursor: "pointer" }}>{saving ? "Kaydediliyor…" : "Tercihlerimi kaydet"}</button>
+          <button type="button" disabled={saving || !isDirty} onClick={save} className="header-cta" style={{ border: 0, padding: "12px 18px", cursor: "pointer" }}>{saving ? "Kaydediliyor…" : "Tercihlerimi kaydet"}</button>
           {notice && <p style={{ color: "#246b45", fontWeight: 700 }}>{notice}</p>}
         </section>
         <section className="panel" style={{ padding: 20, marginTop: 18 }}>
