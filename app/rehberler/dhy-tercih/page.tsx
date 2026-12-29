@@ -142,7 +142,7 @@ export default function DhyTercihPage() {
           </div>
 
           <div className="panel" style={{ marginTop: 18, overflow: "hidden" }}>
-            <div className="table-scroll" style={{ overflowX: "auto" }}>
+            <div className="table-scroll table-dhy" style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 720, fontSize: 14 }}>
                 <thead>
                   <tr style={{ background: "#f5f8f5", textAlign: "left" }}>
