@@ -47,14 +47,29 @@ export default function AdminPage() {
   const [importSource, setImportSource] = useState("https://dosyamerkez.saglik.gov.tr/Eklenti/57098/0/132dhygenelmunhalxlsx.xlsx");
 
   const loadData = useCallback(async (supabase: Awaited<ReturnType<typeof getSupabaseBrowserClient>>) => {
-    const [{ data: p, error: pe }, { data: rows, error: re }] = await Promise.all([
-      supabase.from("appointment_periods").select("id,title,slug,appointment_type,description,status,source_url").order("created_at", { ascending: false }),
-      supabase.from("positions").select("id,period_id,position_title,branch,province,unit_name,quota,requirements,details,source_reference").order("province", { ascending: true }).limit(5000),
-    ]);
+    const { data: p, error: pe } = await supabase
+      .from("appointment_periods")
+      .select("id,title,slug,appointment_type,description,status,source_url")
+      .order("created_at", { ascending: false });
     if (pe) throw pe;
-    if (re) throw re;
+
+    // Yönetim tablosunda da Supabase'in 1.000 satırlık varsayılan
+    // yanıt sınırına takılmadan bütün kadroları yükle.
+    const pageSize = 1000;
+    const allRows: Position[] = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const { data: rows, error: re } = await supabase
+        .from("positions")
+        .select("id,period_id,position_title,branch,province,unit_name,quota,requirements,details,source_reference")
+        .order("province", { ascending: true })
+        .order("id", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (re) throw re;
+      allRows.push(...((rows ?? []) as Position[]));
+      if (!rows || rows.length < pageSize) break;
+    }
     setPeriods((p ?? []) as Period[]);
-    setPositions((rows ?? []) as Position[]);
+    setPositions(allRows);
     if (p?.length) setPeriodId(current => current || p[0].id);
   }, []);
 
