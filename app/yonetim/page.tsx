@@ -183,7 +183,7 @@ export default function AdminPage() {
       <div className="admin-section-head"><div><h2>Dönem yönetimi</h2><p>DHY ilan dönemini oluşturun, düzenleyin veya yayın durumunu değiştirin.</p></div></div>
       <form onSubmit={savePeriod} className="admin-form-grid">
         <label style={labelStyle}>Dönem adı<input required value={periodForm.title} onChange={e=>setPeriodForm({...periodForm,title:e.target.value})} style={fieldStyle}/></label>
-        <label style={labelStyle}>Dönem kodu<input required value={periodForm.slug} onChange={e=>setPeriodForm({...periodForm,slug:e.target.value})} style={fieldStyle}/></label>
+        <label style={labelStyle}>Dönem kodu<input required value={periodForm.slug} onChange={e=>setPeriodForm({...periodForm,slug:e.target.value})} readOnly={Boolean(periodForm.id)} style={{...fieldStyle,background:periodForm.id?"#f5f7f5":"#fff"}}/></label>
         <label style={labelStyle}>Durum<select value={periodForm.status} onChange={e=>setPeriodForm({...periodForm,status:e.target.value})} style={fieldStyle}><option value="draft">Taslak</option><option value="published">Yayında</option><option value="closed">Kapalı</option></select></label>
         <label style={labelStyle}>Kurum<input value="Sağlık Bakanlığı" readOnly style={{...fieldStyle,background:"#f5f7f5"}}/></label>
         <label style={{...labelStyle,gridColumn:"1 / -1"}}>Resmî kaynak URL<input value={periodForm.source_url} onChange={e=>setPeriodForm({...periodForm,source_url:e.target.value})} style={fieldStyle}/></label>
