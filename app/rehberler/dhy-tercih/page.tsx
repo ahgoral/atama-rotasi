@@ -43,7 +43,7 @@ export default function DhyTercihPage() {
           .maybeSingle();
 
         if (periodError) throw periodError;
-        if (!period) throw new Error("132. Dönem DHY kaydı bulunamadı.");
+        if (!period) throw new Error("Şu anda yayında olan bir DHY dönemi bulunmuyor.");
 
         // Supabase REST varsayılan satır limiti 1.000 olabilir.
         // Kayıtların eksiksiz görünmesi için tüm sayfaları sırayla yükle.
@@ -116,8 +116,8 @@ export default function DhyTercihPage() {
         <Link href="/giris" className="header-cta" style={{ display: "inline-flex", marginTop: 10 }}>Giriş yap / Tercihlerimi kaydet</Link>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 18 }}>
           <span style={{ color: "var(--muted)", fontSize: 13 }}>Bu aracı meslektaşlarınla paylaş:</span>
-          <a className="text-link" href={`https://wa.me/?text=${encodeURIComponent("132. Dönem DHY kadrolarını ve tercihlerini Atama Rotası üzerinden incele: https://atama-rotasi-app.ahgoral.workers.dev/rehberler/dhy-tercih")}`} target="_blank" rel="noreferrer">WhatsApp’ta paylaş ↗</a>
-          <a className="text-link" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("132. Dönem DHY kadrolarını Atama Rotası’nda inceleyin.")}&url=${encodeURIComponent("https://atama-rotasi-app.ahgoral.workers.dev/rehberler/dhy-tercih")}`} target="_blank" rel="noreferrer">X’te paylaş ↗</a>
+          <a className="text-link" href={`https://wa.me/?text=${encodeURIComponent(`${periodTitle} kadrolarını ve tercihlerini Atama Rotası üzerinden incele: https://atama-rotasi-app.ahgoral.workers.dev/rehberler/dhy-tercih`)}`} target="_blank" rel="noreferrer">WhatsApp’ta paylaş ↗</a>
+          <a className="text-link" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`${periodTitle} kadrolarını Atama Rotası’nda inceleyin.`)}&url=${encodeURIComponent("https://atama-rotasi-app.ahgoral.workers.dev/rehberler/dhy-tercih")}`} target="_blank" rel="noreferrer">X’te paylaş ↗</a>
         </div>
       </div>
 
